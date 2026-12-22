@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>読書ノート</title>
+<meta name="claude:search" content="読んだ本を1冊1ページにまとめる、スマホ向けの読書記録アプリ。読書中はページ番号付きのメモや写真を残し、読了後は5つの質問に答えて要点・一言要約・活用アクションを書く。本棚、アクション一覧、全文検索、1週間・1か月・3か月後の振り返りがある。読書メモ、ブックノート、読書管理アプリ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1220);--surf:light-dark(#f2f3f8,#181c2e);--surf2:light-dark(#e6e8f2,#252a45);--ink:light-dark(#14172b,#eceef7);--mute:light-dark(#585d75,#a6abc6);--line:light-dark(#dfe2ec,#2b3049);--pri:light-dark(#2f3fb8,#93a0ff);--on-pri:light-dark(#fff,#0f1220);--pri-soft:light-dark(#e7eafb,#232a52);--acc:light-dark(#c93d22,#ff8466);--acc-soft:light-dark(#fdebe6,#3b2421);--sans:"Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;--serif:"Zen Old Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+p{margin:0}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:720px;margin:0 auto;min-height:100dvh;padding:0 16px calc(96px + var(--sb))}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:4px;min-height:56px;padding:var(--st) 16px 0;margin:0 -16px}
+.top h1{font-size:24px;line-height:1.2;margin:0 auto 0 0;font-weight:700}
+.top .sp{margin-right:auto}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:none}
+.ib:hover{background:var(--surf)}
+.ib svg{width:24px;height:24px}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:0;background:var(--pri);color:var(--on-pri);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-size:15px}
+.btn svg{width:20px;height:20px}
+.btn.sub{background:var(--surf2);color:var(--ink)}
+.btn.ghost{background:none;color:var(--pri);padding:6px 8px;min-height:40px}
+.btn.red{background:var(--acc);color:#fff}
+.btn.danger{background:none;color:var(--acc)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.ban{background:var(--acc-soft);border-radius:12px;padding:12px 14px;font-size:14px;margin:4px 0 12px}
+.empty{color:var(--mute);font-size:14px}
+.sec{margin:22px 0}
+.sec>h2{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:700;display:flex;align-items:center;gap:6px}
+.sec>h2 .n{margin-left:auto}
+.card{background:var(--surf);border-radius:16px;padding:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:none;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.f{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+textarea.f{min-height:96px;resize:vertical;line-height:1.6;display:block}
+select.f{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.l{display:block;font-size:14px;font-weight:700;margin:18px 0 6px}
+.l small{font-weight:400;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+.srch{position:relative;margin:4px 0 10px}
+.srch svg{position:absolute;left:14px;top:50%;width:20px;height:20px;transform:translateY(-50%);color:var(--mute)}
+.srch .f{padding-left:44px;background:var(--surf);border-color:transparent}
+</style>
+<style>
+.cover{aspect-ratio:2/3;width:100%;border-radius:4px 10px 10px 4px;overflow:hidden;position:relative;background:var(--c,#2f3fb8);color:#fff;box-shadow:inset 4px 0 0 rgba(0,0,0,.2)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover.noimg img{display:none}
+.cover .ct{position:absolute;inset:10% 10% auto 14%;font:700 var(--cs,15px)/1.35 var(--serif);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.cover .ca{position:absolute;left:14%;right:10%;bottom:7%;font-size:10px;line-height:1.3;opacity:.85;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:18px 12px}
+.bk{border:0;background:none;padding:0;text-align:left;cursor:pointer;display:block;width:100%}
+.bk .bt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.4;margin-top:6px;font-weight:500}
+.bk .bs{display:block;font-size:12px;color:var(--mute)}
+.sortbar{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.sortbar .f.sm{width:auto;flex:1;max-width:220px;padding:8px 36px 8px 12px;min-height:40px;font-size:16px}
+.cat{margin:0 0 26px}
+.cat h2{font-size:16px;margin:0 0 12px;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px}
+.cat h2 span{font-size:13px;color:var(--mute);font-weight:400}
+.tag.catp{display:inline-block;font-size:12px;font-weight:700;color:var(--pri);background:var(--pri-soft);margin-top:6px;padding:3px 10px}
+.stars{color:var(--acc);letter-spacing:1px}
+.date{color:var(--mute);font-size:14px;margin:2px 0 0}
+.hello{font:700 26px/1.3 var(--serif);margin:6px 0 0}
+.pick{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;width:100%;border:0;text-align:left;cursor:pointer;background:var(--pri);color:var(--on-pri);border-radius:20px;padding:18px}
+.pick .k{display:block;font-size:12px;font-weight:700;opacity:.85}
+.pick .t{display:block;font-weight:700;margin:2px 0 8px;line-height:1.4}
+.pick .o{display:block;font:700 18px/1.55 var(--serif)}
+.pick .lr{display:block;font-size:14px;margin-top:10px;opacity:.92}
+.duec{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--acc-soft);border-radius:16px;padding:12px;margin-bottom:8px}
+.duec .t{font-weight:700;line-height:1.4}
+.duec .s{font-size:13px;color:var(--acc);font-weight:700}
+.rd{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rd:last-child{border-bottom:0}
+.rd .t{font-weight:700;line-height:1.4;display:block}
+.rd .m{font-size:13px;color:var(--mute)}
+.rd .bb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rd .btn{min-height:40px;padding:8px 14px;font-size:14px}
+.sum{display:flex;gap:10px}
+.sum button{flex:1;border:0;background:var(--surf);border-radius:16px;padding:14px;text-align:left;cursor:pointer}
+.sum b{display:block;font-size:28px;line-height:1.1}
+.sum span{font-size:13px;color:var(--mute)}
+.hero0{display:grid;place-items:center;text-align:center;padding:24px 0 8px}
+.stack{position:relative;width:220px;height:200px;margin-bottom:18px}
+.stack .cover{position:absolute;width:104px;bottom:0}
+.hero0 h2{font:700 24px/1.4 var(--serif);margin:0 0 8px}
+.hero0 p{color:var(--mute);max-width:30em;margin:0 auto 18px}
+.fab{position:fixed;z-index:5;right:max(16px,calc(50% - 344px));bottom:calc(76px + var(--sb));min-height:52px;padding:0 20px;border-radius:999px;box-shadow:0 6px 18px rgba(15,18,32,.28)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+.tabs nav{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs button{border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mute);cursor:pointer}
+.tabs svg{width:24px;height:24px}
+.tabs button[aria-current=page]{color:var(--pri);font-weight:700}
+</style>
+<style>
+.hero{display:grid;grid-template-columns:108px minmax(0,1fr);gap:16px;align-items:start;margin:4px 0 18px}
+.hero h1{font:700 22px/1.4 var(--serif);margin:0 0 4px}
+.meta{font-size:14px;color:var(--mute);margin-top:2px}
+.pill{display:inline-flex;align-items:center;min-height:24px;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--surf2);margin-right:6px;vertical-align:1px}
+.pill.reading{background:var(--pri-soft);color:var(--pri)}
+.pill.done{background:var(--ink);color:var(--bg)}
+.rate{display:flex;margin:6px 0 0 -8px}
+.rate button{width:36px;height:40px;border:0;background:none;font-size:22px;color:var(--acc);cursor:pointer;padding:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12px;color:var(--mute);background:var(--surf);border-radius:6px;padding:2px 8px;border:0;cursor:pointer}
+.cta{background:var(--pri-soft);border-radius:16px;padding:16px;margin:0 0 18px}
+.cta p{margin-bottom:12px;font-weight:500}
+.layer{border-top:1px solid var(--line);padding:18px 0 4px}
+.lh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.lh h2{font-size:19px;margin:0;flex:1}
+.lt{font-size:12px;font-weight:700;color:var(--pri);background:var(--pri-soft);border-radius:6px;padding:2px 8px}
+.fld{margin:0 0 18px}
+.fld>h3{font-size:13px;color:var(--mute);margin:0 0 4px;font-weight:700;display:flex;align-items:center;gap:6px}
+.fld>p{white-space:pre-wrap}
+.fld .one{font:700 21px/1.6 var(--serif)}
+.fld.learn>h3{color:var(--acc)}
+.fld.learn>p{font-weight:500}
+ol.pts{margin:0;padding-left:1.5em}
+ol.pts li{margin:4px 0;font-weight:700}
+.pt{margin:0 0 14px}
+.pt h4{margin:0 0 2px;font-size:16px}
+.pt p{white-space:pre-wrap}
+.kw{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 14px;margin:0}
+.kw dt{font-weight:700}
+.kw dd{margin:0;white-space:pre-wrap}
+.qt{margin:0 0 14px}
+.qt blockquote{margin:0;font:600 16px/1.7 var(--serif);white-space:pre-wrap}
+.qt blockquote::before{content:"「"}.qt blockquote::after{content:"」"}
+.qt figcaption{font-size:13px;color:var(--mute);margin-top:2px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.act:last-child{border-bottom:0}
+.act .tr{font-size:13px;color:var(--mute)}
+.act .bh{font-weight:700;line-height:1.5}
+.act .nt{font-size:13px;color:var(--mute);margin-top:2px;white-space:pre-wrap}
+.act .src{font-size:13px;color:var(--pri);border:0;background:none;padding:4px 0 0;cursor:pointer;text-align:left}
+select.st{appearance:none;border:0;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;background:var(--surf2);min-height:38px;cursor:pointer}
+select.st[data-s=trying]{background:var(--acc-soft);color:var(--acc)}
+select.st[data-s=habit]{background:var(--pri-soft);color:var(--pri)}
+select.st[data-s=dropped]{color:var(--mute)}
+.dropped .bh{text-decoration:line-through;color:var(--mute)}
+.memo{padding:12px 0;border-bottom:1px solid var(--line)}
+.memo:last-child{border-bottom:0}
+.mh{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.mh .pg{font-weight:700;color:var(--ink)}
+.mh .q{color:var(--acc);font-weight:700}
+.mh .btn{margin-left:auto}
+.memo p{white-space:pre-wrap;margin-top:2px}
+.thumb{border:0;padding:0;background:none;cursor:pointer;margin-top:8px;display:block}
+.thumb img{width:96px;height:96px;object-fit:cover;border-radius:10px;display:block}
+.ch{margin:0 0 12px}
+.ch b{display:block}
+.ch p{white-space:pre-wrap}
+.res{padding:14px 0;border-bottom:1px solid var(--line)}
+.res .bk2{border:0;background:none;padding:0;font-weight:700;font-size:16px;cursor:pointer;text-align:left;color:var(--ink)}
+.hit{font-size:14px;margin-top:6px}
+.hit span{font-size:12px;color:var(--mute);margin-right:8px;font-weight:700}
+mark{background:var(--acc-soft);color:inherit;border-radius:3px;padding:0 1px}
+</style>
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:rgba(10,12,24,.5);display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--bg);width:100%;max-width:720px;max-height:calc(100dvh - var(--st) - 16px);border-radius:20px 20px 0 0;display:flex;flex-direction:column}
+.sh.in{animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(28px)}}
+.sh>header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 20px;border-bottom:1px solid var(--line)}
+.sh>header h2{flex:1;font-size:17px;margin:0}
+.sb{overflow:auto;padding:4px 20px 24px;overscroll-behavior:contain}
+.sh>footer{display:flex;gap:8px;padding:12px 20px calc(12px + var(--sb));border-top:1px solid var(--line)}
+.sh>footer .btn{flex:1}
+.row{background:var(--surf);border-radius:14px;padding:12px 12px 12px;margin:10px 0;position:relative}
+.row .f{background:var(--bg)}
+.row .f+.f{margin-top:8px}
+.row .rh{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.row .rh .ib{width:36px;height:36px;margin:-6px -6px -6px 0}
+.row .rh .ib svg{width:18px;height:18px}
+.prog{display:flex;gap:4px;margin:14px 0 4px}
+.prog i{flex:1;height:4px;border-radius:2px;background:var(--surf2)}
+.prog i.on{background:var(--pri)}
+.wst{font-size:13px;color:var(--mute);font-weight:700}
+.wq{font:700 21px/1.45 var(--serif);margin:4px 0 6px}
+.wm{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.wm .ib{color:var(--mute);font-size:22px}
+.wm .ib[aria-pressed=true]{color:var(--acc)}
+.wm p{white-space:pre-wrap;font-size:15px}
+.wm small{color:var(--mute)}
+.ph{display:flex;align-items:center;gap:12px;margin-top:8px}
+.ph img{width:80px;height:80px;object-fit:cover;border-radius:10px}
+.ph .cv{width:72px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;font-weight:500;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.big{width:100%;border-radius:12px;display:block}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.stat div{background:var(--surf);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:24px}
+.stat span{font-size:12px;color:var(--mute)}
+.dlgov{align-items:center;z-index:30;padding:20px}
+.dlg{background:var(--bg);border-radius:18px;padding:20px;max-width:360px;width:100%}
+.dlg p{margin-bottom:16px;font-weight:500}
+.dlg .dr{display:flex;gap:8px}
+.dlg .dr .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(140px + var(--sb));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:40;max-width:calc(100% - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:721px){.ov{align-items:center;padding:24px}.sh{border-radius:20px;max-height:88vh}.sh>footer{padding-bottom:12px}}
+</style>
+
+<div class="app">
+  <div id="vh"><header class="top"><h1>読書ノート</h1></header></div>
+  <div id="ban"></div>
+  <main id="vb"><p class="empty">読み込み中…</p></main>
+</div>
+<div id="fab"></div>
+<div class="tabs"><nav aria-label="メイン">
+  <button data-act="tab" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>ホーム</span></button>
+  <button data-act="tab" data-tab="shelf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM15.6 5.4l3.7-1 3.2 14.6-3.7 1z"/></svg><span>本棚</span></button>
+  <button data-act="tab" data-tab="actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.6 2.6L16 9.6"/></svg><span>アクション</span></button>
+  <button data-act="tab" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>検索</span></button>
+</nav></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const P = {
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  dl:'<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/>',
+  trash:'<path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'
+};
+const I = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+
+const STATUS = {reading:'読書中', done:'読了', want:'読みたい', paused:'中断'};
+const ASTAT = {todo:'未着手', trying:'試し中', habit:'習慣化', dropped:'やめた'};
+const STAGES = [{k:'d7', n:7, l:'1週間後'}, {k:'d30', n:30, l:'1か月後'}, {k:'d90', n:90, l:'3か月後'}];
+const COLORS = ['#2f3fb8','#c93d22','#1f6f78','#9a5f0f','#6b3fa0','#3a4256','#a8305f','#0f6488'];
+const WZ = [
+  {t:'メモを見返す', q:'気になった箇所を見返しましょう', h:'印象に残った言葉に★を付けます。メモがなくても、本をぱらぱらめくりながら進めれば大丈夫です。'},
+  {t:'要点を3つ', q:'この本の主張を3つに絞ると?', h:'目次や章の見出しが手がかりになります。全部は拾わず、覚えておきたい3つを選びます。'},
+  {t:'一言でまとめる', q:'この本を一文で言うと?', h:'要点3つを1つに束ねるつもりで、50字くらいを目安にします。'},
+  {t:'自分に効いたこと', q:'一番効いたことは? 明日から何をする?', h:'行動は「どんな場面で」と「何をする」をセットで書くと、実行に移しやすくなります。'},
+  {t:'仕上げ', q:'評価と読了日を記録します', h:''}
+];
+
+const S = {books:new Map(), ready:false, slow:false, err:'', mode:'loading', tab:'home', nav:[], sheet:null,
+  shelfQ:'', shelfF:'all', shelfSort:'new', shelfGroup:false, actF:'open', q:'', viewKey:'', scroll:{}, deleted:new Set()};
+const CATS = ['仕事術', 'リーダーシップ・組織', '経営・戦略', 'マーケティング・営業', 'お金・投資', '自己啓発・習慣', 'コミュニケーション', '思考法', 'テクノロジー', '教養'];
+const SORTS = {new:'新しい順', rating:'評価が高い順', title:'タイトル順', author:'著者順'};
+let col = null, assets = null, downloads = null;
+const assetCache = {};
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseYmd = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const fmtDate = s => { if (!s) return ''; const d = parseYmd(s); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`; };
+const newId = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
+const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) | 0; return Math.abs(h); };
+const clean = o => JSON.parse(JSON.stringify(o));
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const trim = s => String(s ?? '').trim();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const assetUrl = id => assetCache[id] || '/_blob/' + encodeURIComponent(id);
+const parseTags = s => [...new Set(String(s || '').split(/[,、,\s]+/).map(trim).filter(Boolean))].slice(0, 12);
+const books = () => [...S.books.values()];
+const keyDate = b => b.finishedAt || b.startedAt || (b.createdAt || '').slice(0, 10);
+const blank = () => ({title:'', author:'', category:'', status:'reading', cover:null, startedAt:'', finishedAt:'', rating:0, reason:'', tags:[],
+  oneLiner:'', question:'', points:[], learning:'', thoughts:'', keywords:[], chapters:[], related:'', memos:[], actions:[],
+  reviewed:{}, createdAt:'', updatedAt:'', lastOpenedAt:''});
+const norm = b => { const n = {...blank(), ...b}; for (const k of ['points','keywords','chapters','memos','actions','tags']) if (!Array.isArray(n[k])) n[k] = []; if (!n.reviewed || typeof n.reviewed !== 'object') n.reviewed = {}; n.rating = Math.max(0, Math.min(5, Number(n.rating) || 0)); if (!STATUS[n.status]) n.status = 'reading'; n.category = trim(n.category); return n; };
+const ja = (a, b) => a.localeCompare(b, 'ja');
+function sortBooks(list, how) {
+  const byNew = (a, b) => keyDate(b).localeCompare(keyDate(a)) || (b.createdAt || '').localeCompare(a.createdAt || '');
+  const f = {new:byNew, rating:(a, b) => b.rating - a.rating || byNew(a, b), title:(a, b) => ja(a.title, b.title) || byNew(a, b),
+    author:(a, b) => (!a.author - !b.author) || ja(a.author, b.author) || ja(a.title, b.title)}[how] || byNew;
+  return list.sort(f);
+}
+const allCats = () => [...new Set([...CATS, ...books().map(b => b.category).filter(Boolean)])];
+const hasSummary = b => !!(b.oneLiner || b.points.length || b.learning);
+const actText = a => a.trigger ? `${a.trigger}、${a.behavior}` : a.behavior;
+function dueStage(b, t) {
+  if (b.status !== 'done' || !b.finishedAt) return null;
+  let hit = null;
+  for (const s of STAGES) if (addDays(b.finishedAt, s.n) <= t && !b.reviewed[s.k]) hit = s;
+  return hit;
+}
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2800); }
+function ask(msg, ok = 'OK', danger = false) {
+  return new Promise(res => {
+    const d = document.createElement('div');
+    d.className = 'ov dlgov';
+    d.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true"><p>${esc(msg)}</p><div class="dr"><button class="btn sub" data-r="0">キャンセル</button><button class="btn ${danger ? 'red' : ''}" data-r="1">${esc(ok)}</button></div></div>`;
+    d.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { d.remove(); res(b.dataset.r === '1'); } });
+    document.body.append(d);
+    d.querySelector('[data-r="1"]').focus();
+  });
+}
+function coverHTML(b, size = 'm') {
+  const fs = {s:10, m:14, l:16}[size];
+  const ph = `<span class="ct">${esc(b.title || '無題')}</span>${size !== 's' && b.author ? `<span class="ca">${esc(b.author)}</span>` : ''}`;
+  const img = b.cover ? `<img src="${esc(assetUrl(b.cover))}" alt="" loading="lazy">` : '';
+  return `<div class="cover" style="--c:${COLORS[hash(b.title || b.id) % COLORS.length]};--cs:${fs}px" aria-hidden="true">${b.cover ? '' : ph}${img}</div>`;
+}
+const starStr = n => `<span class="stars" aria-label="評価${n}">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
+function snip(text, q) {
+  const s0 = String(text || ''); const i = s0.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return null;
+  const a = Math.max(0, i - 20), z = Math.min(s0.length, i + q.length + 40);
+  return (a > 0 ? '…' : '') + esc(s0.slice(a, i)) + '<mark>' + esc(s0.slice(i, i + q.length)) + '</mark>' + esc(s0.slice(i + q.length, z)) + (z < s0.length ? '…' : '');
+}
+
+/* ---------- storage ---------- */
+const Q = {};
+function enqueue(id, job) {
+  const q = Q[id] || (Q[id] = {busy:false, pend:null});
+  const a = q.pend;
+  if (!a || job.op === 'delete' || job.op === 'set') q.pend = job;
+  else if (a.op === 'delete') q.pend = {op:'set', data:{...clean(S.books.get(id) || {}), ...job.data}};
+  else q.pend = {op:a.op, data:{...a.data, ...job.data}};
+  if (!q.busy) flush(id);
+}
+async function exec(ref, j) { if (j.op === 'set') await ref.set(j.data); else if (j.op === 'update') await ref.update(j.data); else await ref.delete(); }
+async function flush(id) {
+  const q = Q[id]; q.busy = true;
+  while (q.pend) {
+    const j = q.pend; q.pend = null;
+    const ref = col.doc(id);
+    try { await exec(ref, j); }
+    catch (e) {
+      let err = e;
+      if (err?.code === 'unavailable') { await sleep(700 + Math.random() * 900); try { await exec(ref, j); err = null; } catch (e2) { err = e2; } }
+      if (err && err.code === 'invalid_argument' && j.op === 'update' && S.books.get(id)) {
+        const b = {...S.books.get(id)}; delete b.id;
+        try { await ref.set(clean(b)); err = null; } catch (e3) { err = e3; }
+      }
+      if (err) { console.warn('save failed', err); toast(err.code === 'quota_exceeded' ? '保存できる量がいっぱいです。不要な写真や本を消してください。' : '保存できませんでした。通信状態を確かめてください。'); }
+    }
+  }
+  q.busy = false;
+  if (j_deleted(id)) S.deleted.delete(id);
+}
+const j_deleted = id => S.deleted.has(id) && !Q[id]?.pend;
+function patch(id, p, touch = true) {
+  const b = S.books.get(id); if (!b) return;
+  const data = clean(p);
+  if (touch) data.updatedAt = new Date().toISOString();
+  S.books.set(id, norm({...b, ...data, id}));
+  enqueue(id, {op:'update', data});
+  render();
+}
+function create(fields) {
+  const id = newId(), now = new Date().toISOString();
+  const b = clean({...blank(), ...fields, createdAt:now, updatedAt:now});
+  S.books.set(id, norm({...b, id}));
+  enqueue(id, {op:'set', data:b});
+  render();
+  return id;
+}
+function removeBook(id) {
+  const b = S.books.get(id); if (!b) return;
+  S.books.delete(id); S.deleted.add(id);
+  enqueue(id, {op:'delete'});
+  dropAssets([b.cover, ...b.memos.map(m => m.photo)]);
+  render();
+}
+function dropAssets(ids) { if (!assets) return; for (const a of ids) if (a) assets.delete(a).catch(() => {}); }
+function onSnap(snap) {
+  clearTimeout(S.timer);
+  const m = new Map();
+  for (const d of snap.docs) { const data = d.data(); if (data && !S.deleted.has(d.id)) m.set(d.id, norm({...data, id:d.id})); }
+  const cached = !!snap.metadata?.fromCache;
+  if (cached && !m.size && !S.ready) return;
+  S.books = m; S.ready = true; S.slow = false; S.cached = cached;
+  render();
+  if (S.sheet && (S.sheet.wait || !$('#ov'))) drawSheet();
+}
+function memCol() {
+  const m = new Map(), subs = new Set();
+  const emit = () => { const docs = [...m].map(([id, d]) => ({id, exists:true, data:() => d, metadata:{fromCache:false}})); subs.forEach(f => f({docs, size:docs.length, metadata:{fromCache:false}})); };
+  return {
+    doc: id => ({
+      set: async d => { m.set(id, clean(d)); setTimeout(emit); },
+      update: async d => { if (!m.has(id)) throw {code:'invalid_argument'}; m.set(id, {...m.get(id), ...clean(d)}); setTimeout(emit); },
+      delete: async () => { m.delete(id); setTimeout(emit); }
+    }),
+    onSnapshot: next => { subs.add(next); setTimeout(emit); return () => subs.delete(next); }
+  };
+}
+function useMem(why) {
+  clearTimeout(S.timer);
+  S.mode = 'mem'; S.memWhy = why; col = memCol(); col.onSnapshot(onSnap);
+  render();
+}
+/* this device only: IndexedDB, used when the page runs outside claude.ai */
+const LOCAL = {db:null};
+const idbOpen = () => new Promise((ok, ng) => { const r = indexedDB.open('reading-notes', 1); r.onupgradeneeded = () => { r.result.createObjectStore('books'); r.result.createObjectStore('photos'); }; r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); r.onblocked = () => ng(new Error('blocked')); });
+const idb = (store, fn) => new Promise((ok, ng) => { const tx = LOCAL.db.transaction(store, 'readwrite'); fn(tx.objectStore(store)); tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => ng(tx.error); });
+const loadAll = store => new Promise((ok, ng) => { const out = [], tx = LOCAL.db.transaction(store), c = tx.objectStore(store).openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } }; tx.oncomplete = () => ok(out); tx.onerror = () => ng(tx.error); });
+function localCol(rows) {
+  const m = new Map(rows), subs = new Set();
+  const emit = () => { const docs = [...m].map(([id, d]) => ({id, exists:true, data:() => d, metadata:{fromCache:false}})); subs.forEach(f => f({docs, size:docs.length, metadata:{fromCache:false}})); };
+  return {
+    doc: id => ({
+      set: async d => { d = clean(d); await idb('books', st => st.put(d, id)); m.set(id, d); emit(); },
+      update: async d => { if (!m.has(id)) throw {code:'invalid_argument'}; const n = {...m.get(id), ...clean(d)}; await idb('books', st => st.put(n, id)); m.set(id, n); emit(); },
+      delete: async () => { await idb('books', st => st.delete(id)); m.delete(id); emit(); }
+    }),
+    onSnapshot: next => { subs.add(next); setTimeout(emit); return () => subs.delete(next); }
+  };
+}
+const localAssets = {
+  upload: async blob => { const id = 'p' + newId(), buf = await blob.arrayBuffer(); await idb('photos', st => st.put({type:blob.type || 'image/jpeg', buf}, id)); return {id, url:URL.createObjectURL(blob)}; },
+  delete: async id => { await idb('photos', st => st.delete(id)); if (assetCache[id]) URL.revokeObjectURL(assetCache[id]); delete assetCache[id]; }
+};
+const localDownloads = {
+  save: async ({filename, data}) => {
+    const type = filename.endsWith('.json') ? 'application/json' : 'text/markdown';
+    const file = new File([data], filename, {type});
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({files:[file]})) {
+      try { await navigator.share({files:[file]}); return {status:'saved'}; }
+      catch (e) { if (e?.name === 'AbortError') throw {code:'declined'}; }
+    }
+    const url = URL.createObjectURL(file), a = document.createElement('a');
+    a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return {status:'saved'};
+  }
+};
+function setupPwa() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const add = (tag, at) => { const e = document.createElement(tag); for (const k in at) e.setAttribute(k, at[k]); document.head.append(e); };
+  add('link', {rel:'manifest', href:'manifest.webmanifest'});
+  add('link', {rel:'apple-touch-icon', href:'icons/icon-180.png'});
+  add('link', {rel:'icon', href:'favicon.ico'});
+  add('meta', {name:'apple-mobile-web-app-capable', content:'yes'});
+  add('meta', {name:'mobile-web-app-capable', content:'yes'});
+  add('meta', {name:'apple-mobile-web-app-title', content:'読書ノート'});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+async function useLocal() {
+  try {
+    if (!self.indexedDB) throw new Error('no indexedDB');
+    LOCAL.db = await idbOpen();
+    const [rows, photos] = await Promise.all([loadAll('books'), loadAll('photos')]);
+    for (const [id, ph] of photos) if (ph?.buf) assetCache[id] = URL.createObjectURL(new Blob([ph.buf], {type:ph.type}));
+    clearTimeout(S.timer);
+    S.mode = 'local'; assets = localAssets; downloads = localDownloads;
+    col = localCol(rows); col.onSnapshot(onSnap);
+    navigator.storage?.persist?.().then(v => { S.persisted = v; }).catch(() => {});
+  } catch (e) { console.warn(e); useMem('runtime'); }
+  setupPwa();
+}
+async function connect() {
+  S.timer = setTimeout(() => { if (!S.ready) { S.slow = true; render(); } }, 10000);
+  const C = self.claude;
+  if (!C?.use) { useLocal(); return; }
+  try {
+    const [db, user] = await Promise.all([C.use('db'), C.use('user')]);
+    const uid = db && user ? await user.id() : null;
+    if (!db || !uid) { useMem('signin'); return; }
+    col = db.collection('data/users/' + uid);
+    S.mode = 'db';
+    col.onSnapshot(onSnap, e => { clearTimeout(S.timer); S.err = e?.code || 'unavailable'; S.ready = true; render(); });
+    C.use('assets').then(a => { assets = a; if (S.sheet && $('#ov')) { S.sheet.vals = sheetVals(); drawSheet(); } }).catch(() => {});
+    C.use('downloads').then(d => { downloads = d; }).catch(() => {});
+  } catch (e) { console.warn(e); useMem('signin'); }
+}
+
+/* ---------- views ---------- */
+const loading = () => S.slow ? '<p class="ban">データに接続できません。通信状態を確かめて、しばらく待ってください。</p>' : '<p class="empty" style="padding:24px 0">読み込み中…</p>';
+function dateLabel() { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日(${'日月火水木金土'[d.getDay()]})`; }
+function todayPick(list, t, skip) {
+  const cands = list.filter(b => b.status === 'done' && hasSummary(b) && !skip.has(b.id));
+  if (!cands.length) return null;
+  try { const s = JSON.parse(localStorage.getItem('rn-pick') || 'null'); const hit = s && s.d === t && cands.find(b => b.id === s.id); if (hit) return hit; } catch (e) {}
+  cands.sort((a, b) => (a.lastOpenedAt || '').localeCompare(b.lastOpenedAt || ''));
+  const p = cands[hash(t) % Math.min(3, cands.length)];
+  try { localStorage.setItem('rn-pick', JSON.stringify({d:t, id:p.id})); } catch (e) {}
+  return p;
+}
+function emptyHero() {
+  const c = [{title:'要点', id:'a'}, {title:'行動', id:'f'}, {title:'振り返り', id:'c'}];
+  return `<div class="hero0"><div class="stack" aria-hidden="true">
+    <div style="position:absolute;left:4px;bottom:8px;width:96px;transform:rotate(-9deg)">${coverHTML(c[0])}</div>
+    <div style="position:absolute;left:60px;bottom:0;width:104px;z-index:1">${coverHTML(c[1])}</div>
+    <div style="position:absolute;right:4px;bottom:10px;width:92px;transform:rotate(8deg)">${coverHTML(c[2])}</div></div>
+    <h2>読んだ本を、30秒で思い出せるように</h2>
+    <p>読書中はページ番号つきのメモを残し、読み終えたら5つの質問に答えるだけ。要点と、明日からの行動が1ページにまとまります。</p>
+    <button class="btn" data-act="addBook">${I('plus')}最初の1冊を登録</button></div>`;
+}
+const VIEWS = {
+  home() {
+    const head = `<header class="top"><h1>読書ノート</h1><button class="ib" data-act="settings" aria-label="データと書き出し">${I('dl')}</button><button class="ib" data-act="addBook" aria-label="本を登録">${I('plus')}</button></header>`;
+    if (!S.ready) return {key:'home', head, body:loading()};
+    const list = books();
+    if (!list.length) return {key:'home', head, body:emptyHero()};
+    const t = today();
+    const due = list.map(b => ({b, s:dueStage(b, t)})).filter(x => x.s);
+    const pick = todayPick(list, t, new Set(due.map(x => x.b.id)));
+    const reading = list.filter(b => b.status === 'reading').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    const acts = list.flatMap(b => b.actions);
+    const nTry = acts.filter(a => a.status === 'trying').length, nTodo = acts.filter(a => a.status === 'todo').length, nHab = acts.filter(a => a.status === 'habit').length;
+    let h = `<p class="date">${dateLabel()}</p>`;
+    if (due.length) h += `<section class="sec"><h2>振り返りの時期です</h2>${due.map(({b, s}) => `<div class="duec"><button class="bk" data-act="open" data-id="${esc(b.id)}" aria-label="${esc(b.title)}を開く">${coverHTML(b, 's')}</button><div><p class="t">${esc(b.title)}</p><p class="s">読了から${s.l}</p></div><button class="btn" data-act="review" data-id="${esc(b.id)}">振り返る</button></div>`).join('')}</section>`;
+    if (pick) {
+      const a = pick.actions.find(x => x.status === 'trying') || pick.actions.find(x => x.status === 'todo');
+      h += `<section class="sec"><h2>今日の1冊</h2><button class="pick" data-act="open" data-id="${esc(pick.id)}">${coverHTML(pick)}<span><span class="k">${esc(pick.author || '思い出してみる')}</span><span class="t">${esc(pick.title)}</span><span class="o">${esc(pick.oneLiner || pick.points[0]?.t || pick.learning)}</span>${pick.learning && pick.oneLiner ? `<span class="lr">一番の学び:${esc(pick.learning)}</span>` : ''}${a ? `<span class="lr">行動:${esc(actText(a))}</span>` : ''}</span></button></section>`;
+    }
+    if (reading.length) h += `<section class="sec"><h2>読書中<span class="n">${reading.length}冊</span></h2><div class="card" style="padding:4px 16px">${reading.map(b => `<div class="rd"><button class="bk" data-act="open" data-id="${esc(b.id)}" aria-label="${esc(b.title)}を開く">${coverHTML(b, 's')}</button><div><button class="bk" data-act="open" data-id="${esc(b.id)}"><span class="t">${esc(b.title)}</span><span class="m">メモ ${b.memos.length}件${b.startedAt ? '・' + fmtDate(b.startedAt) + 'から' : ''}</span></button><div class="bb"><button class="btn sub" data-act="memo" data-id="${esc(b.id)}">${I('pen')}メモ</button><button class="btn sub" data-act="wizard" data-id="${esc(b.id)}">読み終えた</button></div></div></div>`).join('')}</div></section>`;
+    else if (!pick && !due.length) h += `<section class="sec"><div class="card"><p>読書中の本はありません。</p><button class="btn ghost" data-act="tab" data-tab="shelf" style="padding-left:0">本棚を見る</button></div></section>`;
+    if (acts.length) h += `<section class="sec"><h2>アクション</h2><div class="sum"><button data-act="actTab" data-f="open"><b>${nTry}</b><span>試し中</span></button><button data-act="actTab" data-f="open"><b>${nTodo}</b><span>未着手</span></button><button data-act="actTab" data-f="habit"><b>${nHab}</b><span>習慣化</span></button></div></section>`;
+    return {key:'home', head, body:h};
+  },
+  shelf() {
+    const fs = [['all', 'すべて'], ['reading', '読書中'], ['done', '読了'], ['want', '読みたい'], ['paused', '中断']];
+    const key = `shelf:${S.shelfF}:${S.shelfSort}:${S.shelfGroup}`;
+    const head = `<header class="top"><h1>本棚</h1><button class="ib" data-act="addBook" aria-label="本を登録">${I('plus')}</button></header>
+      <div class="srch">${I('search')}<input class="f" id="shelfQ" data-inp="shelfQ" type="search" placeholder="タイトル・著者・カテゴリ・タグで絞り込む" value="${esc(S.shelfQ)}" aria-label="本棚を絞り込む"></div>
+      <div class="chips" role="group" aria-label="状態で絞り込む">${fs.map(([k, l]) => `<button class="chip" data-act="shelfF" data-f="${k}" aria-pressed="${S.shelfF === k}">${l}</button>`).join('')}</div>
+      <div class="sortbar"><select class="f sm" id="shelfSort" aria-label="並び順">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${S.shelfSort === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="chip" data-act="shelfGroup" aria-pressed="${S.shelfGroup}">カテゴリ別</button></div>`;
+    if (!S.ready) return {key, head, body:loading()};
+    const q = trim(S.shelfQ).toLowerCase();
+    const list = sortBooks(books().filter(b => (S.shelfF === 'all' || b.status === S.shelfF) && (!q || [b.title, b.author, b.category, ...b.tags].join(' ').toLowerCase().includes(q))), S.shelfSort);
+    const grid = l => `<div class="shelf">${l.map(b => `<button class="bk" data-act="open" data-id="${esc(b.id)}">${coverHTML(b)}<span class="bt">${esc(b.title)}</span><span class="bs">${b.rating ? starStr(b.rating) : esc(STATUS[b.status])}</span></button>`).join('')}</div>`;
+    let body = `<p class="meta" style="margin:0 0 12px">${list.length}冊</p>`;
+    if (!list.length) body += `<p class="empty">${books().length ? '条件に合う本がありません。' : 'まだ本がありません。右上の+から登録します。'}</p>`;
+    else if (S.shelfGroup) {
+      const g = new Map();
+      for (const b of list) { const c = b.category || '未分類'; if (!g.has(c)) g.set(c, []); g.get(c).push(b); }
+      const names = [...g.keys()].sort((a, b) => (a === '未分類') - (b === '未分類') || g.get(b).length - g.get(a).length || ja(a, b));
+      body += names.map(c => `<section class="cat"><h2>${esc(c)}<span>${g.get(c).length}冊</span></h2>${grid(g.get(c))}</section>`).join('');
+    } else body += grid(list);
+    return {key, head, body, fab:`<button class="btn fab" data-act="addBook">${I('plus')}本を登録</button>`};
+  },
+  actions() {
+    const fs = [['open', '進行中'], ['habit', '習慣化'], ['dropped', 'やめた'], ['all', 'すべて']];
+    const head = `<header class="top"><h1>アクション</h1></header><div class="chips" role="group" aria-label="状態で絞り込む">${fs.map(([k, l]) => `<button class="chip" data-act="actF" data-f="${k}" aria-pressed="${S.actF === k}">${l}</button>`).join('')}</div>`;
+    if (!S.ready) return {key:'actions:' + S.actF, head, body:loading()};
+    const ord = {trying:0, todo:1, habit:2, dropped:3};
+    const rows = books().flatMap(b => b.actions.map(a => ({a, b})))
+      .filter(({a}) => S.actF === 'all' || (S.actF === 'open' ? (a.status === 'todo' || a.status === 'trying') : a.status === S.actF))
+      .sort((x, y) => (ord[x.a.status] ?? 9) - (ord[y.a.status] ?? 9) || (y.a.updatedAt || '').localeCompare(x.a.updatedAt || ''));
+    const body = rows.length ? `<div>${rows.map(({a, b}) => actRow(a, b, true)).join('')}</div>`
+      : `<p class="empty" style="padding:12px 0">${books().some(b => b.actions.length) ? 'この状態のアクションはありません。' : '本をまとめるときに書いた「明日からの行動」が、ここに集まります。'}</p>`;
+    return {key:'actions:' + S.actF, head, body};
+  },
+  search() {
+    const head = `<header class="top"><h1>検索</h1></header><div class="srch">${I('search')}<input class="f" id="q" data-inp="q" type="search" placeholder="例:会議、習慣、お金" value="${esc(S.q)}" aria-label="ノートを検索" enterkeyhint="search"></div>`;
+    if (!S.ready) return {key:'search', head, body:loading()};
+    const q = trim(S.q);
+    if (!q) {
+      const tags = [...new Set(books().flatMap(b => b.tags))];
+      return {key:'search', head, body:`<p class="empty" style="margin:8px 0 14px">要点・学び・アクション・メモ・引用まで、すべてのノートから探します。迷ったときに、関係する本の教えを引き出せます。</p>${tags.length ? `<div class="tags">${tags.map(t => `<button class="chip" data-act="q" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}`};
+    }
+    const res = [];
+    for (const b of books()) {
+      const f = [['タイトル', b.title], ['著者', b.author], ['カテゴリ', b.category], ['一言要約', b.oneLiner], ['問い', b.question],
+        ...b.points.map(p => ['要点', p.t + (p.d ? '\n' + p.d : '')]), ['一番の学び', b.learning],
+        ...b.actions.map(a => ['アクション', actText(a)]), ...b.memos.map(m => [m.quote ? '引用' : 'メモ', m.text + (m.why ? '\n' + m.why : '')]),
+        ...b.keywords.map(k => ['キーワード', k.term + ':' + k.def]), ...b.chapters.map(c => ['章', c.t + ' ' + c.s]),
+        ['自分の考え', b.thoughts], ['関連する本', b.related], ['読んだ理由', b.reason], ['タグ', b.tags.join(' ')]];
+      const hits = f.map(([l, t]) => [l, snip(t, q)]).filter(x => x[1]);
+      if (hits.length) res.push({b, hits});
+    }
+    const body = `<p class="meta" style="margin:0 0 4px">${res.length}冊が見つかりました</p>` + res.map(({b, hits}) => `<div class="res"><button class="bk2" data-act="open" data-id="${esc(b.id)}">${esc(b.title)}</button>${hits.slice(0, 4).map(([l, s]) => `<p class="hit"><span>${l}</span>${s}</p>`).join('')}${hits.length > 4 ? `<p class="hit"><span>ほか${hits.length - 4}件</span></p>` : ''}</div>`).join('');
+    return {key:'search', head, body};
+  },
+  note({id}) {
+    const head = `<header class="top"><button class="ib" data-act="back" aria-label="戻る">${I('back')}</button><span class="sp"></span><button class="ib" data-act="editBook" data-id="${esc(id)}" aria-label="本の情報を編集">${I('edit')}</button></header>`;
+    const b = S.books.get(id);
+    if (!b) return {key:'note:' + id, head, body:S.ready ? '<p class="empty">この本は見つかりません。</p>' : loading()};
+    const E = esc(id);
+    const fld = (l, v, cls = '', pc = '') => `<div class="fld ${cls}"><h3>${l}</h3>${v ? `<p class="${pc}">${esc(v)}</p>` : '<p class="empty">まだ書いていません</p>'}</div>`;
+    const edit = sec => `<button class="btn ghost" data-act="edit" data-sec="${sec}" data-id="${E}">${I('edit')}編集</button>`;
+    const dates = b.status === 'done' && b.finishedAt ? `${fmtDate(b.finishedAt)} 読了` : b.startedAt ? `${fmtDate(b.startedAt)}から` : '';
+    let h = `<div class="hero">${coverHTML(b, 'l')}<div><h1>${esc(b.title)}</h1>${b.author ? `<p class="meta">${esc(b.author)}</p>` : ''}${b.category ? `<button class="catp tag" data-act="catOpen" data-c="${esc(b.category)}">${esc(b.category)}</button>` : ''}<p class="meta"><span class="pill ${b.status}">${STATUS[b.status]}</span>${dates}</p>
+      <div class="rate" role="group" aria-label="評価">${[1, 2, 3, 4, 5].map(n => `<button data-act="rateBook" data-id="${E}" data-n="${n}" aria-label="${n}つ星" aria-pressed="${n <= b.rating}">${n <= b.rating ? '★' : '☆'}</button>`).join('')}</div>
+      ${b.tags.length ? `<div class="tags">${b.tags.map(t => `<button class="tag" data-act="q" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}</div></div>`;
+    if (b.status === 'want') h += `<div class="cta"><p>読み始めたら、気になった箇所をページ番号つきでメモしていきます。</p><button class="btn" data-act="startReading" data-id="${E}">読み始める</button></div>`;
+    else if (b.status !== 'done' || !hasSummary(b)) h += `<div class="cta"><p>${b.status === 'done' ? 'まとめがまだです。' : '読み終えたら、'}5つの質問に答えて1ページにまとめます。5分ほどです。</p><button class="btn" data-act="wizard" data-id="${E}">まとめを作る</button></div>`;
+    h += `<section class="layer"><div class="lh"><span class="lt">30秒</span><h2>この本のすべて</h2>${edit('s30')}</div>
+      ${fld('一言要約', b.oneLiner, '', 'one')}${fld('この本が答える問い', b.question)}
+      <div class="fld"><h3>要点</h3>${b.points.length ? `<ol class="pts">${b.points.map(p => `<li>${esc(p.t)}</li>`).join('')}</ol>` : '<p class="empty">まだ書いていません</p>'}</div>
+      ${fld('一番の学び', b.learning, 'learn')}
+      <div class="fld"><h3>活用アクション <button class="btn ghost" data-act="edit" data-sec="acts" data-id="${E}">${I('edit')}編集</button></h3>${b.actions.length ? b.actions.map(a => actRow(a, b)).join('') : '<p class="empty">「どんな場面で、何をするか」を書いておくと、アクション画面で追えます。</p>'}</div>
+      ${fld('読んだ理由', b.reason)}</section>`;
+    const qs = b.memos.filter(m => m.quote);
+    h += `<section class="layer"><div class="lh"><span class="lt">3分</span><h2>要点の中身</h2>${edit('s3')}</div>
+      <div class="fld"><h3>要点の解説</h3>${b.points.some(p => p.d) ? b.points.map((p, i) => `<div class="pt"><h4>${i + 1}. ${esc(p.t)}</h4>${p.d ? `<p>${esc(p.d)}</p>` : ''}</div>`).join('') : '<p class="empty">要点ごとの理由や具体例を書けます</p>'}</div>
+      <div class="fld"><h3>キーワード</h3>${b.keywords.length ? `<dl class="kw">${b.keywords.map(k => `<dt>${esc(k.term)}</dt><dd>${esc(k.def)}</dd>`).join('')}</dl>` : '<p class="empty">本に出てくる用語と意味を書けます</p>'}</div>
+      <div class="fld"><h3>印象に残った言葉</h3>${qs.length ? qs.map(m => `<figure class="qt"><blockquote>${esc(m.text)}</blockquote><figcaption>${m.page ? 'p.' + esc(m.page) : ''}${m.why ? (m.page ? '・' : '') + esc(m.why) : ''}</figcaption></figure>`).join('') : '<p class="empty">メモの★で選んだ言葉がここに並びます</p>'}</div></section>`;
+    h += `<section class="layer"><div class="lh"><span class="lt">10分</span><h2>深く思い出す</h2>${edit('s10')}</div>
+      <div class="fld"><h3>章ごとの要約</h3>${b.chapters.length ? b.chapters.map(c => `<div class="ch"><b>${esc(c.t)}</b>${c.s ? `<p>${esc(c.s)}</p>` : ''}</div>`).join('') : '<p class="empty">章ごとに2〜3行で書けます</p>'}</div>
+      ${fld('自分の考え・反論・疑問', b.thoughts)}${fld('関連する本', b.related)}</section>`;
+    const ms = [...b.memos].reverse();
+    h += `<section class="layer"><div class="lh"><h2>メモ</h2><span class="meta">${b.memos.length}件</span></div>${ms.length ? ms.map(m => memoRow(m, b)).join('') : '<p class="empty">読みながら、ページ番号と一緒に残します。写真も付けられます。</p>'}</section>`;
+    return {key:'note:' + id, head, body:h, fab:`<button class="btn fab" data-act="memo" data-id="${E}">${I('pen')}メモ</button>`};
+  }
+};
+function actRow(a, b, src = false) {
+  return `<div class="act ${a.status}"><div>${a.trigger ? `<p class="tr">${esc(a.trigger)}</p>` : ''}<p class="bh">${esc(a.behavior)}</p>${a.note ? `<p class="nt">${esc(a.note)}</p>` : ''}${src ? `<button class="src" data-act="open" data-id="${esc(b.id)}">${esc(b.title)}</button>` : ''}</div>
+    <select class="st" data-bid="${esc(b.id)}" data-aid="${esc(a.id)}" data-s="${esc(a.status)}" aria-label="状態">${Object.entries(ASTAT).map(([k, l]) => `<option value="${k}" ${a.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+}
+function memoRow(m, b) {
+  return `<div class="memo"><div class="mh">${m.page ? `<span class="pg">p.${esc(m.page)}</span>` : ''}<span>${esc(fmtDate((m.at || '').slice(0, 10)))}</span>${m.quote ? '<span class="q">★引用</span>' : ''}<button class="btn ghost" data-act="memo" data-id="${esc(b.id)}" data-mid="${esc(m.id)}">編集</button></div>
+    ${m.text ? `<p>${esc(m.text)}</p>` : ''}${m.why ? `<p class="meta">${esc(m.why)}</p>` : ''}${m.photo ? `<button class="thumb" data-act="photo" data-src="${esc(m.photo)}" aria-label="写真を大きく見る"><img src="${esc(assetUrl(m.photo))}" alt="ページの写真" loading="lazy"></button>` : ''}</div>`;
+}
+function current() { return S.nav.at(-1) || {v:S.tab}; }
+function render() {
+  const cur = current();
+  const v = VIEWS[cur.v](cur);
+  if (S.viewKey !== v.key) {
+    if (S.viewKey) S.scroll[S.viewKey] = window.scrollY;
+    $('#vh').innerHTML = v.head; $('#vb').innerHTML = v.body;
+    S.viewKey = v.key;
+    window.scrollTo(0, S.scroll[v.key] || 0);
+  } else $('#vb').innerHTML = v.body;
+  $('#fab').innerHTML = v.fab || '';
+  document.querySelectorAll('.tabs button').forEach(b => { if (b.dataset.tab === S.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  let ban = '';
+  if (S.mode === 'mem') ban = S.memWhy === 'runtime' ? 'このブラウザでは保存できません(プライベートブラウズなど)。ここで入力した内容は、閉じると消えます。' : '保存機能につながっていません。claude.aiにログインした状態で開き直してください。入力した内容は、閉じると消えます。';
+  else if (S.err) ban = 'データに接続できなくなりました。ページを開き直してください。';
+  $('#ban').innerHTML = ban ? `<p class="ban">${ban}</p>` : '';
+}
+
+/* ---------- sheets ---------- */
+function readForm(root) {
+  const o = {};
+  if (!root) return o;
+  root.querySelectorAll('[data-k]').forEach(el => {
+    const v = el.type === 'checkbox' ? el.checked : el.value;
+    const L = el.dataset.list;
+    if (L) { const i = +el.dataset.i; o[L] = o[L] || []; o[L][i] = o[L][i] || {}; o[L][i][el.dataset.k] = v; }
+    else o[el.dataset.k] = v;
+  });
+  for (const k in o) if (Array.isArray(o[k])) o[k] = o[k].filter(Boolean);
+  return o;
+}
+const sheetVals = () => S.sheet ? {...S.sheet.vals, ...readForm($('#ov .sb'))} : {};
+function mergeList(rows, old, keys) {
+  const om = new Map((old || []).map(x => [x.id, x]));
+  return (rows || []).map(r => { const o = {...r}; for (const k of keys) if (k in o) o[k] = trim(o[k]); return o; })
+    .filter(r => keys.some(k => r[k]))
+    .map(r => ({...(om.get(r.id) || {}), ...r, id:r.id || newId()}));
+}
+const inp = (k, v, ph = '', extra = '') => `<input class="f" data-k="${k}" id="f-${k}" value="${esc(v)}" placeholder="${esc(ph)}" ${extra}>`;
+const area = (k, v, ph = '', extra = '') => `<textarea class="f" data-k="${k}" id="f-${k}" placeholder="${esc(ph)}" ${extra}>${esc(v)}</textarea>`;
+function rows(list, items, fields, title, max = 10) {
+  return `<div data-rows="${list}">${items.map((r, i) => `<div class="row"><div class="rh"><span>${title} ${i + 1}</span><button class="ib" data-act="rmRow" data-list="${list}" data-i="${i}" aria-label="${title}${i + 1}を削除">${I('trash')}</button></div><input type="hidden" data-list="${list}" data-i="${i}" data-k="id" value="${esc(r.id || '')}">
+    ${fields.map(f => f.ta ? `<textarea class="f" data-list="${list}" data-i="${i}" data-k="${f.k}" placeholder="${esc(f.ph)}" aria-label="${esc(f.l)}" style="min-height:${f.h || 72}px">${esc(r[f.k] || '')}</textarea>`
+      : f.sel ? `<select class="f" data-list="${list}" data-i="${i}" data-k="${f.k}" aria-label="${esc(f.l)}">${Object.entries(f.sel).map(([k, l]) => `<option value="${k}" ${(r[f.k] || 'todo') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`
+      : `<input class="f" data-list="${list}" data-i="${i}" data-k="${f.k}" value="${esc(r[f.k] || '')}" placeholder="${esc(f.ph)}" aria-label="${esc(f.l)}">`).join('')}</div>`).join('')}
+    ${items.length < max ? `<button class="btn sub wide" data-act="addRow" data-list="${list}">${I('plus')}${title}を追加</button>` : ''}</div>`;
+}
+const catField = v => `${inp('category', v, '例:自己啓発・習慣', 'list="catList" autocomplete="off"')}<datalist id="catList">${allCats().map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist><p class="hint">一覧から選ぶか、自由に入力します。本棚で「カテゴリ別」にまとめて表示できます。</p>`;
+const starsInput = v => `<input type="hidden" data-k="rating" value="${+v || 0}"><div class="rate" role="group" aria-label="評価">${[1, 2, 3, 4, 5].map(n => `<button data-act="rateIn" data-n="${n}" aria-label="${n}つ星" aria-pressed="${n <= v}">${n <= v ? '★' : '☆'}</button>`).join('')}</div>`;
+function photoField(kind, id) {
+  const busy = S.sheet?.busy === kind;
+  if (!assets) return S.mode === 'db' ? '' : '<p class="hint">この画面では写真を保存できません。</p>';
+  return `<div class="ph">${id ? (kind === 'cover' ? `<div class="cv">${coverHTML({cover:id, title:''})}</div>` : `<img src="${esc(assetUrl(id))}" alt="添付した写真">`) : ''}
+    <label class="btn sub">${I('cam')}${busy ? '保存中…' : id ? '撮り直す' : kind === 'cover' ? '表紙を撮る・選ぶ' : 'ページを撮る・選ぶ'}<input class="vh" type="file" accept="image/*" data-up="${kind}" ${busy ? 'disabled' : ''}></label>
+    ${id ? `<button class="btn danger" data-act="rmPhoto" data-kind="${kind}">外す</button>` : ''}</div>`;
+}
+const SHEETS = {
+  book(s) {
+    const b = s.id ? S.books.get(s.id) : null;
+    if (!s.vals) s.vals = b ? {title:b.title, author:b.author, category:b.category, status:b.status, startedAt:b.startedAt, finishedAt:b.finishedAt, tags:b.tags.join('、'), cover:b.cover} : {title:'', author:'', category:'', status:'reading', startedAt:today(), finishedAt:'', tags:'', cover:null};
+    const v = s.vals;
+    return {title:b ? '本の情報' : '本を登録', body:`
+      <label class="l" for="f-title">タイトル</label>${inp('title', v.title, '例:7つの習慣', 'autocomplete="off" enterkeyhint="next"')}
+      <label class="l" for="f-author">著者 <small>任意</small></label>${inp('author', v.author, '例:スティーブン・R・コヴィー', 'autocomplete="off"')}
+      <label class="l" for="f-category">カテゴリ <small>任意・1冊に1つ</small></label>${catField(v.category)}
+      <label class="l" for="f-status">状態</label><select class="f" data-k="status" id="f-status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${v.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <label class="l" for="f-startedAt">読み始めた日 <small>任意</small></label><input class="f" type="date" data-k="startedAt" id="f-startedAt" value="${esc(v.startedAt)}">
+      <label class="l" for="f-finishedAt">読み終えた日 <small>任意</small></label><input class="f" type="date" data-k="finishedAt" id="f-finishedAt" value="${esc(v.finishedAt)}">
+      <label class="l" for="f-tags">タグ <small>任意・「、」で区切る</small></label>${inp('tags', v.tags, '例:仕事、習慣')}
+      <span class="l">表紙 <small>任意。なければ色つきの表紙を自動で作ります</small></span>${photoField('cover', v.cover)}
+      ${b ? `<button class="btn danger wide" style="margin-top:28px" data-act="delBook" data-id="${esc(b.id)}">${I('trash')}この本を削除</button>` : ''}`,
+      foot:`<button class="btn" data-act="saveBook">${b ? '保存' : '登録する'}</button>`};
+  },
+  memo(s) {
+    const b = S.books.get(s.id);
+    if (!b) return {title:'メモ', body:loading()};
+    const m = s.mid ? b.memos.find(x => x.id === s.mid) : null;
+    if (!s.vals) s.vals = m ? {page:m.page, text:m.text, quote:!!m.quote, why:m.why, photo:m.photo} : {page:s.lastPage || '', text:'', quote:false, why:'', photo:null};
+    const v = s.vals;
+    return {title:m ? 'メモを編集' : 'メモ', body:`<p class="meta" style="margin-top:12px">${esc(b.title)}</p>
+      <label class="l" for="f-page">ページ <small>任意</small></label>${inp('page', v.page, '例:48', 'inputmode="numeric" autocomplete="off" style="max-width:9em"')}
+      <label class="l" for="f-text">内容</label>${area('text', v.text, '線を引いた文や、気づいたことを書きます')}
+      <label class="chk"><input type="checkbox" data-k="quote" ${v.quote ? 'checked' : ''}>★ 印象に残った言葉にする</label>
+      <label class="l" for="f-why">残った理由・考えたこと <small>任意</small></label>${area('why', v.why, '例:自分のチームにも当てはまると思った', 'style="min-height:72px"')}
+      <span class="l">写真 <small>任意</small></span>${photoField('photo', v.photo)}
+      ${m ? `<button class="btn danger wide" style="margin-top:24px" data-act="delMemo">${I('trash')}このメモを削除</button>` : ''}`,
+      foot:m ? `<button class="btn" data-act="saveMemo">保存</button>` : `<button class="btn sub" data-act="saveMemo" data-more="1">保存して次へ</button><button class="btn" data-act="saveMemo">保存</button>`};
+  },
+  s30(s) {
+    const b = S.books.get(s.id); if (!b) return {title:'30秒', body:loading()};
+    if (!s.vals) s.vals = {oneLiner:b.oneLiner, question:b.question, learning:b.learning, reason:b.reason, points:b.points.length ? b.points : [{id:newId()}]};
+    const v = s.vals;
+    return {title:'30秒ビューを編集', body:`
+      <label class="l" for="f-oneLiner">一言要約</label>${area('oneLiner', v.oneLiner, '例:習慣は意志の強さではなく、環境と小さな仕組みで作るもの。', 'style="min-height:72px"')}
+      <label class="l" for="f-question">この本が答える問い</label>${inp('question', v.question, '例:なぜ良い習慣は続かないのか')}
+      <span class="l">要点 <small>3つまでが目安</small></span>${rows('points', v.points, [{k:'t', l:'要点', ph:'例:きっかけを目に入る場所に置く'}], '要点', 5)}
+      <label class="l" for="f-learning">一番の学び</label>${area('learning', v.learning, '自分にとって最も効いた1点')}
+      <label class="l" for="f-reason">読んだ理由</label>${area('reason', v.reason, '例:運動が三日坊主で終わるのを直したかった', 'style="min-height:72px"')}`,
+      foot:`<button class="btn" data-act="saveSec">保存</button>`};
+  },
+  acts(s) {
+    const b = S.books.get(s.id); if (!b) return {title:'アクション', body:loading()};
+    if (!s.vals) s.vals = {actions:b.actions.length ? b.actions : [{id:newId(), status:'todo'}]};
+    return {title:'活用アクションを編集', body:`<p class="hint" style="margin-top:12px">「どんな場面で」と「何をする」をセットで書きます。</p>
+      ${rows('actions', s.vals.actions, [{k:'trigger', l:'どんな場面で', ph:'どんな場面で(例:朝コーヒーを淹れたら)'}, {k:'behavior', l:'何をする', ph:'何をする(例:本を1ページ読む)'}, {k:'status', l:'状態', sel:ASTAT}, {k:'note', l:'結果のメモ', ph:'やってみてどうだった?(任意)', ta:1, h:56}], 'アクション', 8)}`,
+      foot:`<button class="btn" data-act="saveSec">保存</button>`};
+  },
+  s3(s) {
+    const b = S.books.get(s.id); if (!b) return {title:'3分', body:loading()};
+    if (!s.vals) s.vals = {points:b.points.map(p => ({...p})), keywords:b.keywords.length ? b.keywords : []};
+    const v = s.vals;
+    return {title:'3分ビューを編集', body:`<span class="l">要点の解説</span>${v.points.length ? v.points.map((p, i) => `<div class="row"><div class="rh"><span>${i + 1}. ${esc(p.t)}</span></div><input type="hidden" data-list="points" data-i="${i}" data-k="id" value="${esc(p.id)}"><input type="hidden" data-list="points" data-i="${i}" data-k="t" value="${esc(p.t)}"><textarea class="f" data-list="points" data-i="${i}" data-k="d" placeholder="理由・根拠・具体例" aria-label="${esc(p.t)}の解説">${esc(p.d || '')}</textarea></div>`).join('') : '<p class="empty">先に30秒ビューで要点を書きます。</p>'}
+      <span class="l">キーワード</span>${rows('keywords', v.keywords, [{k:'term', l:'用語', ph:'用語'}, {k:'def', l:'意味', ph:'意味', ta:1, h:56}], 'キーワード', 20)}
+      <p class="hint" style="margin-top:16px">印象に残った言葉は、メモの「★ 印象に残った言葉にする」で選びます。</p>`,
+      foot:`<button class="btn" data-act="saveSec">保存</button>`};
+  },
+  s10(s) {
+    const b = S.books.get(s.id); if (!b) return {title:'10分', body:loading()};
+    if (!s.vals) s.vals = {chapters:b.chapters, thoughts:b.thoughts, related:b.related};
+    const v = s.vals;
+    return {title:'10分ビューを編集', body:`<span class="l">章ごとの要約</span>${rows('chapters', v.chapters, [{k:'t', l:'章', ph:'章の名前(例:第1章 習慣とは何か)'}, {k:'s', l:'要約', ph:'2〜3行で', ta:1}], '章', 30)}
+      <label class="l" for="f-thoughts">自分の考え・反論・疑問</label>${area('thoughts', v.thoughts, '同意したこと、納得できなかったこと、残った疑問', 'style="min-height:120px"')}
+      <label class="l" for="f-related">関連する本</label>${area('related', v.related, '補い合う本、反対の立場の本', 'style="min-height:72px"')}`,
+      foot:`<button class="btn" data-act="saveSec">保存</button>`};
+  },
+  wizard(s) {
+    const b = S.books.get(s.id); if (!b) return {title:'まとめ', body:loading()};
+    if (!s.vals) s.vals = {quoteIds:b.memos.filter(m => m.quote).map(m => m.id), points:b.points.length ? b.points.map(p => ({...p})) : [{id:newId()}, {id:newId()}, {id:newId()}],
+      oneLiner:b.oneLiner, question:b.question, learning:b.learning, actions:b.actions.length ? b.actions.map(a => ({...a})) : [{id:newId()}],
+      rating:b.rating, finishedAt:b.finishedAt || today(), reason:b.reason, tags:b.tags.join('、'), category:b.category};
+    const v = s.vals, st = s.step || 0, w = WZ[st];
+    let body = `<div class="prog" aria-hidden="true">${WZ.map((_, i) => `<i class="${i <= st ? 'on' : ''}"></i>`).join('')}</div><p class="wst">ステップ ${st + 1}/5・${w.t}</p><p class="wq">${w.q}</p>${w.h ? `<p class="hint">${w.h}</p>` : ''}`;
+    if (st === 0) body += b.memos.length ? `<div style="margin-top:10px">${b.memos.map(m => { const on = v.quoteIds.includes(m.id); return `<div class="wm"><button class="ib" data-act="wzStar" data-mid="${esc(m.id)}" aria-pressed="${on}" aria-label="印象に残った言葉にする">${on ? '★' : '☆'}</button><div>${m.page ? `<small>p.${esc(m.page)}</small>` : ''}<p>${esc(m.text || '(写真のみ)')}</p></div></div>`; }).join('')}</div>` : '<p class="empty" style="margin-top:14px">この本のメモはまだありません。</p>';
+    if (st === 1) body += rows('points', v.points, [{k:'t', l:'要点', ph:'例:きっかけを目に入る場所に置く'}, {k:'d', l:'理由・具体例', ph:'理由や具体例(任意)', ta:1, h:64}], '要点', 5);
+    if (st === 2) body += `<label class="l" for="f-oneLiner">一言要約</label>${area('oneLiner', v.oneLiner, '例:習慣は意志の強さではなく、環境と小さな仕組みで作るもの。')}
+      <label class="l" for="f-question">この本はどんな問いに答えている?</label>${inp('question', v.question, '例:なぜ良い習慣は続かないのか')}
+      ${v.points.filter(p => trim(p.t)).length ? `<p class="hint" style="margin-top:14px">あなたの要点:${v.points.filter(p => trim(p.t)).map(p => esc(p.t)).join(' / ')}</p>` : ''}`;
+    if (st === 3) body += `<label class="l" for="f-learning">一番の学び</label>${area('learning', v.learning, '例:続かなかったのは意志が弱いからではなく、始めるハードルが高すぎたから。')}
+      <span class="l">明日からの行動 <small>1〜3個</small></span>${rows('actions', v.actions, [{k:'trigger', l:'どんな場面で', ph:'どんな場面で(例:朝コーヒーを淹れたら)'}, {k:'behavior', l:'何をする', ph:'何をする(例:本を1ページ読む)'}], '行動', 5)}`;
+    if (st === 4) body += `<span class="l">評価</span>${starsInput(v.rating)}
+      <label class="l" for="f-finishedAt">読み終えた日</label><input class="f" type="date" data-k="finishedAt" id="f-finishedAt" value="${esc(v.finishedAt)}">
+      <label class="l" for="f-category">カテゴリ <small>任意</small></label>${catField(v.category)}
+      <label class="l" for="f-reason">読んだ理由 <small>任意</small></label>${area('reason', v.reason, '例:運動が三日坊主で終わるのを直したかった', 'style="min-height:72px"')}
+      <label class="l" for="f-tags">タグ <small>任意・「、」で区切る</small></label>${inp('tags', v.tags, '例:仕事、習慣')}
+      <p class="hint" style="margin-top:14px">保存すると、1週間後・1か月後・3か月後にホームで振り返りをお知らせします。</p>`;
+    return {title:'まとめを作る', body, foot:`${st ? '<button class="btn sub" data-act="wzBack">戻る</button>' : '<button class="btn sub" data-act="closeSheet">あとで</button>'}<button class="btn" data-act="wzNext">${st === 4 ? 'まとめを保存' : '次へ'}</button>`};
+  },
+  review(s) {
+    const b = S.books.get(s.id); if (!b) return {title:'振り返り', body:loading()};
+    const stg = STAGES.find(x => x.k === s.stage) || dueStage(b, today()) || STAGES[0];
+    if (!s.vals) s.vals = {acts:b.actions.map(a => ({id:a.id, status:a.status, note:a.note || ''})), insight:''};
+    const v = s.vals;
+    return {title:`振り返り(${stg.l})`, body:`<p class="hint" style="margin-top:12px">読み返さずに、ここだけ見て思い出します。</p>
+      <div class="card" style="margin-top:12px"><p class="meta">${esc(b.title)}</p>${b.oneLiner ? `<p class="wq" style="font-size:18px">${esc(b.oneLiner)}</p>` : ''}${b.points.length ? `<ol class="pts">${b.points.map(p => `<li>${esc(p.t)}</li>`).join('')}</ol>` : ''}${b.learning ? `<p style="margin-top:10px"><b style="color:var(--acc)">一番の学び</b> ${esc(b.learning)}</p>` : ''}</div>
+      <span class="l">アクションはどうでしたか</span>${b.actions.length ? b.actions.map((a, i) => { const r = v.acts.find(x => x.id === a.id) || {status:a.status, note:''}; return `<div class="row"><p class="tr meta">${esc(a.trigger)}</p><p style="font-weight:700;margin-bottom:8px">${esc(a.behavior)}</p><input type="hidden" data-list="acts" data-i="${i}" data-k="id" value="${esc(a.id)}"><select class="f" data-list="acts" data-i="${i}" data-k="status" aria-label="状態">${Object.entries(ASTAT).map(([k, l]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select><textarea class="f" data-list="acts" data-i="${i}" data-k="note" placeholder="やってみてどうだった?(任意)" aria-label="結果のメモ" style="min-height:56px">${esc(r.note)}</textarea></div>`; }).join('') : '<p class="empty">この本にはアクションがありません。</p>'}
+      <label class="l" for="f-insight">新しい気づき <small>任意。「自分の考え」に追記します</small></label>${area('insight', v.insight, '時間をおいて思ったこと')}`,
+      foot:`<button class="btn" data-act="saveReview">振り返りを記録</button>`};
+  },
+  settings() {
+    const list = books(), acts = list.flatMap(b => b.actions);
+    return {title:'データと書き出し', body:`<div class="stat"><div><b>${list.length}</b><span>冊</span></div><div><b>${list.filter(b => b.status === 'done').length}</b><span>読了</span></div><div><b>${acts.length}</b><span>アクション</span></div></div>
+      <p>すべてのノートをMarkdown形式で書き出せます。ObsidianやNotionなど、ほかのアプリにも移せます。</p>
+      <div style="display:grid;gap:8px;margin-top:14px">${downloads ? `<button class="btn" data-act="exportFile">${I('dl')}ファイルで保存</button>` : ''}<button class="btn sub" data-act="exportCopy">${I('copy')}Markdownをコピー</button></div>
+      <div id="expBox"></div>
+      <h3 class="l" style="font-size:16px;margin-top:28px">バックアップ</h3>
+      <p>写真も含めたすべてのノートを、1つのファイルに保存します。claude.ai版とアプリ版の間でデータを移すときにも使います。</p>
+      <div style="display:grid;gap:8px;margin-top:14px">${downloads ? `<button class="btn" data-act="exportBackup">${I('dl')}バックアップを保存</button>` : ''}<label class="btn sub">${I('plus')}バックアップを読み込む<input class="vh" type="file" id="importFile" accept="application/json,.json"></label></div>
+      <div id="impBox"></div>
+      <p class="hint" style="margin-top:20px">${S.mode === 'db' ? 'ノートはあなたのclaude.aiアカウントに保存されます。このページを誰かと共有しても、ノートの中身はあなたにしか見えません。'
+        : S.mode === 'local' ? 'ノートはこの端末のブラウザの中だけに保存されます。ホーム画面に追加して使ってください。機種変更やブラウザのデータ消去では消えるので、ときどきバックアップを保存しておくと安心です。'
+        : 'いまは保存機能につながっていません。'}</p>`};
+  },
+  photo(s) { return {title:'写真', body:`<img class="big" style="margin-top:12px" src="${esc(assetUrl(s.src))}" alt="ページの写真">`}; }
+};
+function openSheet(type, o = {}) {
+  S.sheet = {type, ...o, vals:o.vals || null, step:o.step || 0, newAssets:[], dirty:false};
+  drawSheet(true);
+}
+function drawSheet(first) {
+  const s = S.sheet; if (!s) return;
+  const r = SHEETS[s.type](s);
+  s.wait = r.body === loading();
+  let ov = $('#ov');
+  const keep = ov && !first ? ov.querySelector('.sb')?.scrollTop : 0;
+  if (!ov) { ov = document.createElement('div'); ov.id = 'ov'; ov.className = 'ov'; document.body.append(ov); }
+  ov.innerHTML = `<div class="sh${first ? ' in' : ''}" role="dialog" aria-modal="true" aria-labelledby="shT"><header><h2 id="shT">${esc(r.title)}</h2><button class="ib" data-act="closeSheet" aria-label="閉じる">${I('close')}</button></header><div class="sb">${r.body}</div>${r.foot ? `<footer>${r.foot}</footer>` : ''}</div>`;
+  document.body.style.overflow = 'hidden';
+  const sb = ov.querySelector('.sb');
+  if (first) { const f = ov.querySelector('#f-title,#f-text'); if (f && !f.value) f.focus({preventScroll:true}); }
+  else if (sb) sb.scrollTop = keep;
+}
+function shutSheet() {
+  S.sheet = null; $('#ov')?.remove(); document.body.style.overflow = '';
+}
+async function closeSheet(saved) {
+  const s = S.sheet; if (!s) return;
+  if (!saved && s.type === 'wizard') { wzCommit(); shutSheet(); toast('ここまでの内容を保存しました'); return; }
+  if (!saved && s.dirty && !await ask('入力した内容を破棄しますか?', '破棄する', true)) return;
+  if (!saved) dropAssets(s.newAssets);
+  shutSheet();
+}
+function wzCommit() {
+  const s = S.sheet, b = S.books.get(s.id); if (!b) return;
+  s.vals = sheetVals();
+  const v = s.vals, st = s.step || 0, p = {};
+  if (st === 0) { const ms = b.memos.map(m => ({...m, quote:v.quoteIds.includes(m.id)})); if (!same(ms, b.memos)) p.memos = ms; }
+  if (st === 1) { const pts = mergeList(v.points, b.points, ['t', 'd']); if (!same(pts, b.points)) p.points = pts; }
+  if (st === 2) { for (const k of ['oneLiner', 'question']) if (trim(v[k]) !== b[k]) p[k] = trim(v[k]); }
+  if (st === 3) {
+    if (trim(v.learning) !== b.learning) p.learning = trim(v.learning);
+    const now = new Date().toISOString();
+    const acts = mergeList(v.actions, b.actions, ['trigger', 'behavior']).map(a => ({status:'todo', note:'', updatedAt:now, ...a}));
+    if (!same(acts, b.actions)) p.actions = acts;
+  }
+  if (st === 4) {
+    const f = {rating:+v.rating || 0, finishedAt:v.finishedAt || today(), reason:trim(v.reason), tags:parseTags(v.tags), category:trim(v.category), status:'done'};
+    for (const k in f) if (!same(f[k], b[k])) p[k] = f[k];
+  }
+  if (Object.keys(p).length) patch(s.id, p);
+}
+
+/* ---------- actions ---------- */
+const ACT = {
+  tab(d) { const again = S.tab === d.tab && !S.nav.length; S.tab = d.tab; S.nav = []; render(); if (again) window.scrollTo(0, 0); },
+  actTab(d) { S.actF = d.f; S.tab = 'actions'; S.nav = []; render(); },
+  open(d) {
+    if (S.nav.at(-1)?.v === 'note' && S.nav.at(-1).id === d.id) return;
+    S.nav.push({v:'note', id:d.id}); S.scroll['note:' + d.id] = 0; render();
+    const b = S.books.get(d.id), t = today();
+    if (b && (b.lastOpenedAt || '').slice(0, 10) !== t) patch(d.id, {lastOpenedAt:new Date().toISOString()}, false);
+  },
+  back() { S.nav.pop(); render(); },
+  shelfF(d) { S.shelfF = d.f; render(); },
+  catOpen(d) { S.tab = 'shelf'; S.nav = []; S.shelfGroup = false; S.shelfF = 'all'; S.shelfQ = d.c; S.viewKey = ''; render(); },
+  shelfGroup() { S.shelfGroup = !S.shelfGroup; render(); },
+  actF(d) { S.actF = d.f; render(); },
+  q(d) { S.q = d.q; S.tab = 'search'; S.nav = []; S.viewKey = ''; render(); },
+  addBook() { openSheet('book'); },
+  editBook(d) { openSheet('book', {id:d.id}); },
+  memo(d) { const b = S.books.get(d.id); openSheet('memo', {id:d.id, mid:d.mid || null, lastPage:b?.memos.at(-1)?.page || ''}); },
+  edit(d) { openSheet(d.sec, {id:d.id}); },
+  wizard(d) { openSheet('wizard', {id:d.id}); },
+  review(d) { const b = S.books.get(d.id); openSheet('review', {id:d.id, stage:b && dueStage(b, today())?.k}); },
+  settings() { openSheet('settings'); },
+  photo(d) { openSheet('photo', {src:d.src}); },
+  closeSheet() { closeSheet(false); },
+  startReading(d) { patch(d.id, {status:'reading', startedAt:S.books.get(d.id)?.startedAt || today()}); },
+  rateBook(d) { const b = S.books.get(d.id); const n = +d.n; patch(d.id, {rating:b && b.rating === n ? 0 : n}); },
+  rateIn(d, el) {
+    const box = el.closest('.rate'), h = box.previousElementSibling, n = +h.value === +d.n ? 0 : +d.n;
+    h.value = n; S.sheet.dirty = true;
+    box.querySelectorAll('button').forEach((x, i) => { x.textContent = i < n ? '★' : '☆'; x.setAttribute('aria-pressed', i < n); });
+  },
+  addRow(d) { const s = S.sheet; s.vals = sheetVals(); (s.vals[d.list] = s.vals[d.list] || []).push({id:newId()}); s.dirty = true; drawSheet(); const r = $(`#ov [data-rows="${d.list}"] .row:last-of-type .f:not([type=hidden])`); r?.focus(); },
+  rmRow(d) { const s = S.sheet; s.vals = sheetVals(); s.vals[d.list].splice(+d.i, 1); s.dirty = true; drawSheet(); },
+  rmPhoto(d) { const s = S.sheet; s.vals = sheetVals(); s.vals[d.kind] = null; s.dirty = true; drawSheet(); },
+  wzStar(d) { const s = S.sheet; const q = s.vals.quoteIds; const i = q.indexOf(d.mid); if (i < 0) q.push(d.mid); else q.splice(i, 1); drawSheet(); },
+  wzNext() {
+    const s = S.sheet; wzCommit();
+    if ((s.step || 0) >= 4) { const id = s.id; shutSheet(); toast('まとめを保存しました'); if (current().id !== id) ACT.open({id}); else window.scrollTo(0, 0); return; }
+    s.step = (s.step || 0) + 1; drawSheet(true); $('#ov .sb').scrollTop = 0;
+  },
+  wzBack() { const s = S.sheet; wzCommit(); s.step = Math.max(0, (s.step || 0) - 1); drawSheet(true); },
+  saveBook() {
+    const s = S.sheet, v = sheetVals();
+    const title = trim(v.title);
+    if (!title) { toast('タイトルを入れてください'); $('#f-title')?.focus(); return; }
+    const f = {title, author:trim(v.author), category:trim(v.category), status:v.status, startedAt:v.startedAt || '', finishedAt:v.finishedAt || '', tags:parseTags(v.tags), cover:v.cover || null};
+    if (f.status === 'reading' && !f.startedAt) f.startedAt = today();
+    if (f.status === 'done' && !f.finishedAt) f.finishedAt = today();
+    keepAssets(s, [f.cover]);
+    if (s.id) {
+      const b = S.books.get(s.id); const p = {};
+      for (const k in f) if (!same(f[k], b[k])) p[k] = f[k];
+      if (b.cover && b.cover !== f.cover) dropAssets([b.cover]);
+      if (Object.keys(p).length) patch(s.id, p);
+      closeSheet(true); toast('保存しました');
+    } else {
+      const id = create(f);
+      closeSheet(true);
+      ACT.open({id});
+    }
+  },
+  async delBook(d) {
+    const b = S.books.get(d.id); if (!b) return;
+    if (!await ask(`「${b.title}」を削除します。メモや写真も消え、元に戻せません。`, '削除する', true)) return;
+    dropAssets(S.sheet?.newAssets || []);
+    shutSheet();
+    if (current().id === d.id) S.nav.pop();
+    removeBook(d.id); toast('削除しました');
+  },
+  saveMemo(d) {
+    const s = S.sheet, b = S.books.get(s.id); if (!b) return;
+    const v = sheetVals();
+    if (!trim(v.text) && !v.photo) { toast('内容か写真を入れてください'); $('#f-text')?.focus(); return; }
+    const m = {id:s.mid || newId(), page:trim(v.page).replace(/^p\.?/i, ''), text:trim(v.text), quote:!!v.quote, why:trim(v.why), photo:v.photo || null};
+    keepAssets(s, [m.photo]);
+    let memos;
+    if (s.mid) { const old = b.memos.find(x => x.id === s.mid); if (old?.photo && old.photo !== m.photo) dropAssets([old.photo]); memos = b.memos.map(x => x.id === s.mid ? {...x, ...m} : x); }
+    else memos = [...b.memos, {...m, at:new Date().toISOString()}];
+    patch(s.id, {memos});
+    if (d.more) { openSheet('memo', {id:s.id, lastPage:m.page}); toast('保存しました。続けてどうぞ'); }
+    else { closeSheet(true); toast('メモを保存しました'); }
+  },
+  async delMemo() {
+    const s = S.sheet, b = S.books.get(s.id); if (!b) return;
+    if (!await ask('このメモを削除しますか?', '削除する', true)) return;
+    const old = b.memos.find(x => x.id === s.mid);
+    dropAssets([old?.photo, ...s.newAssets]);
+    patch(s.id, {memos:b.memos.filter(x => x.id !== s.mid)});
+    shutSheet(); toast('削除しました');
+  },
+  saveSec() {
+    const s = S.sheet, b = S.books.get(s.id); if (!b) return;
+    const v = sheetVals(), p = {};
+    const set = (k, val) => { if (!same(val, b[k])) p[k] = val; };
+    if (s.type === 's30') { for (const k of ['oneLiner', 'question', 'learning', 'reason']) set(k, trim(v[k])); set('points', mergeList(v.points, b.points, ['t'])); }
+    if (s.type === 's3') { set('points', mergeList(v.points, b.points, ['t', 'd'])); set('keywords', mergeList(v.keywords, b.keywords, ['term', 'def'])); }
+    if (s.type === 's10') { set('chapters', mergeList(v.chapters, b.chapters, ['t', 's'])); set('thoughts', trim(v.thoughts)); set('related', trim(v.related)); }
+    if (s.type === 'acts') {
+      const now = new Date().toISOString(), om = new Map(b.actions.map(a => [a.id, a]));
+      set('actions', mergeList(v.actions, b.actions, ['trigger', 'behavior']).map(a => { const o = om.get(a.id); return {...a, note:trim(a.note), status:a.status || 'todo', updatedAt:o && same({...o, updatedAt:0}, {...a, note:trim(a.note), updatedAt:0}) ? o.updatedAt : now}; }));
+    }
+    if (Object.keys(p).length) patch(s.id, p);
+    closeSheet(true); toast('保存しました');
+  },
+  saveReview() {
+    const s = S.sheet, b = S.books.get(s.id); if (!b) return;
+    const v = sheetVals(), t = today(), now = new Date().toISOString(), p = {};
+    const rv = new Map((v.acts || []).map(a => [a.id, a]));
+    const acts = b.actions.map(a => { const r = rv.get(a.id); if (!r) return a; const n = {...a, status:r.status, note:trim(r.note)}; return same(n, a) ? a : {...n, updatedAt:now}; });
+    if (!same(acts, b.actions)) p.actions = acts;
+    const stg = s.stage || dueStage(b, t)?.k || 'd7';
+    const r = {...b.reviewed};
+    for (const x of STAGES) { if (!r[x.k]) r[x.k] = t; if (x.k === stg) break; }
+    p.reviewed = r;
+    const ins = trim(v.insight);
+    if (ins) p.thoughts = (b.thoughts ? b.thoughts + '\n\n' : '') + `【${fmtDate(t)}の振り返り】${ins}`;
+    patch(s.id, p);
+    closeSheet(true); toast('振り返りを記録しました');
+  },
+  async exportFile() {
+    const md = exportMd();
+    try { await downloads.save({filename:`読書ノート-${today()}.md`, data:md}); }
+    catch (e) {
+      if (e?.code === 'declined') return;
+      console.warn(e);
+      toast(e?.code === 'rate_limited' ? '少し待ってからもう一度どうぞ' : 'ここではファイルを保存できません。コピーをお使いください');
+    }
+  },
+  async exportBackup(d, el) {
+    el.disabled = true; const box = $('#impBox'); if (box) box.innerHTML = '<p class="hint">バックアップを作っています…</p>';
+    try {
+      const r = await backupData();
+      await downloads.save({filename:`読書ノート-バックアップ-${today()}.json`, data:r.json});
+      if (box) box.innerHTML = `<p class="hint">${r.n}冊・写真${r.p}枚を保存しました。${r.miss ? `写真${r.miss}枚は読み出せず、含まれていません。` : ''}</p>`;
+    } catch (e) {
+      if (box) box.innerHTML = '';
+      if (e?.code !== 'declined') { console.warn(e); toast('バックアップを保存できませんでした'); }
+    }
+    el.disabled = false;
+  },
+  async exportCopy() {
+    const md = exportMd();
+    try { await navigator.clipboard.writeText(md); toast('コピーしました'); }
+    catch (e) { const box = $('#expBox'); box.innerHTML = `<label class="l" for="expT">下の文章を長押しして、すべて選択してコピーします</label><textarea class="f" id="expT" readonly style="min-height:200px"></textarea>`; const ta = $('#expT'); ta.value = md; ta.focus(); ta.select(); }
+  }
+};
+const toDataUrl = blob => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ng(r.error); r.readAsDataURL(blob); });
+function dataUrlToBlob(u) {
+  const m = /^data:([^;,]+);base64,(.*)$/.exec(String(u)); if (!m || !/^image\//.test(m[1])) throw new Error('bad image');
+  const bin = atob(m[2]), a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], {type:m[1]});
+}
+async function backupData() {
+  const list = books().map(b => clean(b)), ids = new Set(), photos = {};
+  for (const b of list) { if (b.cover) ids.add(b.cover); for (const m of b.memos) if (m.photo) ids.add(m.photo); }
+  let miss = 0;
+  for (const id of ids) {
+    try { const r = await fetch(assetUrl(id)); if (!r.ok) throw new Error(r.status); photos[id] = await toDataUrl(await r.blob()); }
+    catch (e) { miss++; }
+  }
+  return {json:JSON.stringify({app:'reading-notes', v:1, exportedAt:new Date().toISOString(), books:list, photos}), n:list.length, p:Object.keys(photos).length, miss};
+}
+async function importBackup(el) {
+  const f = el.files?.[0]; el.value = ''; if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch (e) { toast('読み込めないファイルです'); return; }
+  if (data?.app !== 'reading-notes' || !Array.isArray(data.books)) { toast('読書ノートのバックアップではありません'); return; }
+  const list = data.books.filter(b => b && typeof b === 'object' && trim(b.title));
+  const dup = list.filter(b => S.books.has(b.id)).length;
+  if (!await ask(`${list.length}冊を読み込みます。${dup ? `すでにある${dup}冊は、バックアップの内容で上書きします。` : ''}`, '読み込む')) return;
+  const box = $('#impBox'), say = t => { if (box) box.innerHTML = `<p class="hint">${esc(t)}</p>`; };
+  const map = {}, ph = Object.entries(data.photos || {});
+  let bad = 0, i = 0;
+  if (assets) for (const [id, url] of ph) {
+    say(`写真を読み込んでいます(${++i}/${ph.length})`);
+    try { const a = await assets.upload(dataUrlToBlob(url)); assetCache[a.id] = a.url; map[id] = a.id; } catch (e) { bad++; }
+  } else bad = ph.length;
+  i = 0;
+  for (const raw of list) {
+    say(`ノートを読み込んでいます(${++i}/${list.length})`);
+    const id = /^[A-Za-z0-9_-]{1,64}$/.test(raw.id || '') ? raw.id : newId();
+    const b = norm({...raw}); delete b.id;
+    b.cover = b.cover ? map[b.cover] || null : null;
+    b.memos = b.memos.map(m => ({...m, photo:m.photo ? map[m.photo] || null : null}));
+    S.deleted.delete(id); S.books.set(id, norm({...b, id}));
+    enqueue(id, {op:'set', data:clean(b)});
+    await sleep(120);
+  }
+  render();
+  say(`${list.length}冊を読み込みました。${bad ? `写真${bad}枚は読み込めませんでした。` : ''}`);
+  toast('読み込みました');
+}
+function keepAssets(s, used) { dropAssets(s.newAssets.filter(a => !used.includes(a))); s.newAssets = []; }
+function exportMd() {
+  const L = [];
+  const list = books().sort((a, b) => keyDate(b).localeCompare(keyDate(a)));
+  for (const b of list) {
+    L.push(`# ${b.title}${b.author ? ' — ' + b.author : ''}`, '');
+    L.push(`- 状態:${STATUS[b.status]}${b.rating ? ' / 評価:' + '★'.repeat(b.rating) + '☆'.repeat(5 - b.rating) : ''}${b.startedAt ? ' / 読み始め:' + b.startedAt : ''}${b.finishedAt ? ' / 読了:' + b.finishedAt : ''}`);
+    if (b.category) L.push(`- カテゴリ:${b.category}`);
+    if (b.tags.length) L.push(`- タグ:${b.tags.join('、')}`);
+    L.push('');
+    const sec = (h, t) => { if (t) L.push(`## ${h}`, '', t, ''); };
+    sec('一言要約', b.oneLiner); sec('この本が答える問い', b.question);
+    if (b.points.length) L.push('## 要点', '', ...b.points.map((p, i) => `${i + 1}. **${p.t}**${p.d ? '\n   ' + p.d.replace(/\n/g, '\n   ') : ''}`), '');
+    sec('一番の学び', b.learning);
+    if (b.actions.length) L.push('## 活用アクション', '', ...b.actions.map(a => `- [${ASTAT[a.status] || ''}] ${actText(a)}${a.note ? '(' + a.note + ')' : ''}`), '');
+    sec('読んだ理由', b.reason);
+    if (b.keywords.length) L.push('## キーワード', '', ...b.keywords.map(k => `- **${k.term}**:${k.def}`), '');
+    const qs = b.memos.filter(m => m.quote);
+    if (qs.length) L.push('## 印象に残った言葉', '', ...qs.map(m => `> ${m.text.replace(/\n/g, '\n> ')}${m.page ? '(p.' + m.page + ')' : ''}${m.why ? '\n\n' + m.why : ''}\n`), '');
+    if (b.chapters.length) L.push('## 章ごとの要約', '', ...b.chapters.map(c => `- **${c.t}**${c.s ? ':' + c.s : ''}`), '');
+    sec('自分の考え・反論・疑問', b.thoughts); sec('関連する本', b.related);
+    const ms = b.memos.filter(m => !m.quote);
+    if (ms.length) L.push('## メモ', '', ...ms.map(m => `- ${m.page ? 'p.' + m.page + ' ' : ''}${m.text.replace(/\n/g, ' ')}${m.photo ? '(写真あり)' : ''}`), '');
+    L.push('---', '');
+  }
+  return L.join('\n');
+}
+async function shrink(file, max) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((ok, ng) => { img.onload = ok; img.onerror = ng; img.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+    if (!blob) throw new Error('encode');
+    return blob;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function onUpload(el) {
+  const f = el.files?.[0]; const kind = el.dataset.up; el.value = '';
+  const s = S.sheet; if (!f || !s) return;
+  if (!assets) { toast('この画面では写真を保存できません'); return; }
+  s.vals = sheetVals(); s.busy = kind; drawSheet();
+  try {
+    let blob;
+    try { blob = await shrink(f, kind === 'cover' ? 900 : 1600); }
+    catch (e) { if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type)) throw e; blob = f; }
+    const a = await assets.upload(blob);
+    assetCache[a.id] = a.url;
+    if (S.sheet === s) { s.newAssets.push(a.id); s.vals[kind] = a.id; s.dirty = true; }
+    else dropAssets([a.id]);
+  } catch (e) { console.warn(e); toast(e?.message && e.code === 'unsupported_type' ? e.message : '写真を保存できませんでした'); }
+  if (S.sheet === s) { s.busy = null; drawSheet(); }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const f = ACT[t.dataset.act]; if (!f) return;
+  e.preventDefault();
+  f(t.dataset, t, e);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.inp === 'shelfQ') { S.shelfQ = t.value; render(); }
+  else if (t.dataset.inp === 'q') { S.q = t.value; render(); }
+  else if (S.sheet && t.closest('#ov') && t.type !== 'file' && S.sheet.type !== 'settings') S.sheet.dirty = true;
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'shelfSort') { S.shelfSort = SORTS[t.value] ? t.value : 'new'; render(); return; }
+  if (t.id === 'importFile') { importBackup(t); return; }
+  if (t.matches('select.st[data-aid]')) {
+    const b = S.books.get(t.dataset.bid); if (!b) return;
+    const now = new Date().toISOString();
+    t.dataset.s = t.value;
+    patch(b.id, {actions:b.actions.map(a => a.id === t.dataset.aid ? {...a, status:t.value, updatedAt:now} : a)});
+    toast(`「${ASTAT[t.value]}」にしました`);
+  } else if (t.matches('input[type=file][data-up]')) onUpload(t);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('input[type=search]')) e.target.blur();
+  if (e.key === 'Escape' && S.sheet && !document.querySelector('.dlgov')) closeSheet(false);
+});
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.closest('.cover')?.classList.add('noimg'); }, true);
+
+/* ---------- boot ---------- */
+const H = self.claude?.hot;
+H?.snapshot?.(() => ({tab:S.tab, nav:S.nav, shelfQ:S.shelfQ, shelfF:S.shelfF, shelfSort:S.shelfSort, shelfGroup:S.shelfGroup, actF:S.actF, q:S.q,
+  sheet:S.sheet && S.sheet.type !== 'photo' ? {type:S.sheet.type, id:S.sheet.id, mid:S.sheet.mid, stage:S.sheet.stage, step:S.sheet.step, vals:sheetVals(), dirty:S.sheet.dirty} : null}));
+function start(d) {
+  d = d || {};
+  for (const k of ['tab', 'shelfQ', 'shelfF', 'shelfSort', 'actF', 'q']) if (typeof d[k] === 'string') S[k] = d[k];
+  if (typeof d.shelfGroup === 'boolean') S.shelfGroup = d.shelfGroup;
+  if (!VIEWS[S.tab] || S.tab === 'note') S.tab = 'home';
+  if (Array.isArray(d.nav)) S.nav = d.nav.filter(x => x && x.v === 'note' && typeof x.id === 'string');
+  render();
+  if (d.sheet && SHEETS[d.sheet.type]) { S.sheet = {...d.sheet, newAssets:[]}; drawSheet(); }
+  connect();
+}
+if (H?.ready) H.ready(start); else start(H?.data);
+}
+</script>
+</body>
+</html>
