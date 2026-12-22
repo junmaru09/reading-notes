@@ -281,7 +281,8 @@ const clean = o => JSON.parse(JSON.stringify(o));
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const trim = s => String(s ?? '').trim();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const assetUrl = id => assetCache[id] || '/_blob/' + encodeURIComponent(id);
+const BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const assetUrl = id => assetCache[id] || (S.mode === 'local' ? BLANK_IMG : '/_blob/' + encodeURIComponent(id));
 const parseTags = s => [...new Set(String(s || '').split(/[,、,\s]+/).map(trim).filter(Boolean))].slice(0, 12);
 const books = () => [...S.books.values()];
 const keyDate = b => b.finishedAt || b.startedAt || (b.createdAt || '').slice(0, 10);
@@ -414,24 +415,31 @@ function useMem(why) {
 }
 /* this device only: IndexedDB, used when the page runs outside claude.ai */
 const LOCAL = {db:null};
-const idbOpen = () => new Promise((ok, ng) => { const r = indexedDB.open('reading-notes', 1); r.onupgradeneeded = () => { r.result.createObjectStore('books'); r.result.createObjectStore('photos'); }; r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); r.onblocked = () => ng(new Error('blocked')); });
+const idbOpen = () => new Promise((ok, ng) => { const r = indexedDB.open('reading-notes', 2); r.onupgradeneeded = () => { for (const n of ['books', 'photos', 'meta']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); }; r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); r.onblocked = () => ng(new Error('blocked')); });
 const idb = (store, fn) => new Promise((ok, ng) => { const tx = LOCAL.db.transaction(store, 'readwrite'); fn(tx.objectStore(store)); tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => ng(tx.error); });
+const idbGet = (store, key) => new Promise((ok, ng) => { const q = LOCAL.db.transaction(store).objectStore(store).get(key); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); });
 const loadAll = store => new Promise((ok, ng) => { const out = [], tx = LOCAL.db.transaction(store), c = tx.objectStore(store).openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } }; tx.oncomplete = () => ok(out); tx.onerror = () => ng(tx.error); });
 function localCol(rows) {
   const m = new Map(rows), subs = new Set();
   const emit = () => { const docs = [...m].map(([id, d]) => ({id, exists:true, data:() => d, metadata:{fromCache:false}})); subs.forEach(f => f({docs, size:docs.length, metadata:{fromCache:false}})); };
   return {
     doc: id => ({
-      set: async d => { d = clean(d); await idb('books', st => st.put(d, id)); m.set(id, d); emit(); },
-      update: async d => { if (!m.has(id)) throw {code:'invalid_argument'}; const n = {...m.get(id), ...clean(d)}; await idb('books', st => st.put(n, id)); m.set(id, n); emit(); },
-      delete: async () => { await idb('books', st => st.delete(id)); m.delete(id); emit(); }
+      set: async d => { d = clean(d); await idb('books', st => st.put(d, id)); m.set(id, d); emit(); syncMark('b', id); },
+      update: async d => { if (!m.has(id)) throw {code:'invalid_argument'}; const n = {...m.get(id), ...clean(d)}; await idb('books', st => st.put(n, id)); m.set(id, n); emit(); syncMark('b', id); },
+      delete: async () => { await idb('books', st => st.delete(id)); m.delete(id); emit(); syncMark('b', id); }
     }),
+    applyRemote: async (id, d) => {
+      if (d) { d = clean(d); await idb('books', st => st.put(d, id)); m.set(id, d); }
+      else { await idb('books', st => st.delete(id)); m.delete(id); }
+      emit();
+    },
+    raw: id => m.get(id),
     onSnapshot: next => { subs.add(next); setTimeout(emit); return () => subs.delete(next); }
   };
 }
 const localAssets = {
-  upload: async blob => { const id = 'p' + newId(), buf = await blob.arrayBuffer(); await idb('photos', st => st.put({type:blob.type || 'image/jpeg', buf}, id)); return {id, url:URL.createObjectURL(blob)}; },
-  delete: async id => { await idb('photos', st => st.delete(id)); if (assetCache[id]) URL.revokeObjectURL(assetCache[id]); delete assetCache[id]; }
+  upload: async blob => { const id = 'p' + newId(), buf = await blob.arrayBuffer(); await idb('photos', st => st.put({type:blob.type || 'image/jpeg', buf}, id)); syncMark('pu', id); return {id, url:URL.createObjectURL(blob)}; },
+  delete: async id => { await idb('photos', st => st.delete(id)); if (assetCache[id]) URL.revokeObjectURL(assetCache[id]); delete assetCache[id]; syncMark('pd', id); }
 };
 const localDownloads = {
   save: async ({filename, data}) => {
@@ -468,8 +476,179 @@ async function useLocal() {
     S.mode = 'local'; assets = localAssets; downloads = localDownloads;
     col = localCol(rows); col.onSnapshot(onSnap);
     navigator.storage?.persist?.().then(v => { S.persisted = v; }).catch(() => {});
+    syncInit().catch(e => { console.warn(e); SYNC.state = 'error'; SYNC.err = '同期の準備に失敗しました'; render(); });
   } catch (e) { console.warn(e); useMem('runtime'); }
   setupPwa();
+}
+
+/* ---------- sync between devices (Supabase), only outside claude.ai ---------- */
+const SYNC = {cfg:null, sb:null, user:null, state:'off', at:'', err:'', busy:false, again:false, timer:null, ob:{b:{}, pu:{}, pd:{}}, lastPull:null, loaded:false, miss:{}};
+const SYNC_VER = '2.120.0';
+const syncSave = () => { if (LOCAL.db) idb('meta', st => { st.put(SYNC.ob, 'outbox'); st.put(SYNC.lastPull, 'lastPull'); }).catch(e => console.warn(e)); };
+function syncMark(kind, id) {
+  if (!SYNC.loaded) return;
+  const o = SYNC.ob;
+  if (kind === 'pu') delete o.pd[id];
+  if (kind === 'pd') { if (o.pu[id]) { delete o.pu[id]; syncSave(); return; } }
+  o[kind][id] = new Date().toISOString();
+  syncSave();
+  if (SYNC.user) syncLater(2000);
+}
+function syncLater(ms) { clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncNow, ms); }
+const loadScript = src => new Promise((ok, ng) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => ng(new Error('load ' + src)); document.head.append(e); });
+async function syncInit() {
+  SYNC.ob = {b:{}, pu:{}, pd:{}, ...(await idbGet('meta', 'outbox') || {})};
+  SYNC.lastPull = await idbGet('meta', 'lastPull') || null;
+  SYNC.loaded = true;
+  if (!/^https?:$/.test(location.protocol)) return;
+  try { await loadScript('config.js'); } catch (e) { return; }
+  const c = self.RN_SYNC || {};
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(trim(c.url)) || !trim(c.key)) return;
+  if (/^sb_secret_/.test(c.key) || /service_role/.test((() => { try { return atob(c.key.split('.')[1] || ''); } catch (e) { return ''; } })())) { SYNC.state = 'error'; SYNC.err = '設定に秘密のキーが入っています。公開用のキー(Publishable key)に替えてください'; render(); return; }
+  SYNC.cfg = {url:trim(c.url).replace(/\/$/, ''), key:trim(c.key)};
+  if (!self.supabase?.createClient) await loadScript(`vendor/supabase-${SYNC_VER}.js`);
+  SYNC.sb = supabase.createClient(SYNC.cfg.url, SYNC.cfg.key, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, storageKey:'rn-sb-auth'}});
+  const {data} = await SYNC.sb.auth.getSession();
+  await syncUser(data?.session?.user || null);
+  SYNC.sb.auth.onAuthStateChange((ev, ses) => { setTimeout(() => syncUser(ses?.user || null)); });
+  addEventListener('online', () => SYNC.user && syncLater(500));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && SYNC.user) syncLater(300); });
+  setInterval(() => { if (document.visibilityState === 'visible' && SYNC.user && !SYNC.busy) syncNow(); }, 60000);
+  render();
+}
+async function syncUser(u) {
+  if ((u?.id || null) === (SYNC.user?.id || null)) { if (u) SYNC.user = u; return; }
+  SYNC.user = u;
+  if (u) {
+    const prev = await idbGet('meta', 'syncUser');
+    if (prev !== u.id) {
+      SYNC.lastPull = null;
+      const now = new Date().toISOString();
+      for (const id of S.books.keys()) SYNC.ob.b[id] = now;
+      for (const id of Object.keys(assetCache)) if (/^p/.test(id)) SYNC.ob.pu[id] = now;
+      await idb('meta', st => st.put(u.id, 'syncUser'));
+      syncSave();
+    }
+    SYNC.state = 'idle'; syncLater(0);
+  } else { SYNC.state = 'signedout'; clearTimeout(SYNC.timer); }
+  if (S.sheet?.type === 'settings' && $('#ov')) drawSheet(); else paintSync(true);
+  render();
+}
+const syncMsg = e => { const m = String(e?.message || e?.error_description || e || ''); return /fetch|network|Failed to/i.test(m) ? '通信できませんでした' : m.slice(0, 120) || '原因不明のエラー'; };
+async function syncNow() {
+  if (!SYNC.sb || !SYNC.user) return;
+  if (SYNC.busy) { SYNC.again = true; return; }
+  if (navigator.onLine === false) { SYNC.state = 'offline'; paintSync(); return; }
+  SYNC.busy = true; SYNC.state = 'syncing'; paintSync();
+  try {
+    await syncPull();
+    await syncPhotos();
+    await syncPush();
+    await syncFetchPhotos();
+    SYNC.state = 'ok'; SYNC.at = new Date().toISOString(); SYNC.err = '';
+  } catch (e) { console.warn('sync', e); SYNC.state = 'error'; SYNC.err = syncMsg(e); }
+  SYNC.busy = false; paintSync(); render();
+  if (SYNC.again) { SYNC.again = false; syncLater(800); }
+}
+async function syncPull() {
+  const since = SYNC.lastPull ? new Date(Date.parse(SYNC.lastPull) - 120000).toISOString() : '1970-01-01T00:00:00Z';
+  let from = 0, top = SYNC.lastPull;
+  for (;;) {
+    const {data, error} = await SYNC.sb.from('books').select('id,data,deleted,updated_at,server_at').gt('server_at', since).order('server_at', {ascending:true}).range(from, from + 499);
+    if (error) throw error;
+    for (const r of data || []) {
+      if (!r || typeof r.id !== 'string') continue;
+      await syncApply(r);
+      if (!top || Date.parse(r.server_at) > Date.parse(top)) top = r.server_at;
+    }
+    if (!data || data.length < 500) break;
+    from += 500;
+  }
+  if (top !== SYNC.lastPull) { SYNC.lastPull = top; syncSave(); }
+}
+async function syncApply(r) {
+  const loc = col.raw(r.id), pend = SYNC.ob.b[r.id];
+  const rt = Date.parse(r.updated_at || 0) || 0;
+  const lt = loc ? Date.parse(loc.updatedAt || 0) || 0 : Date.parse(pend || 0) || 0;
+  if (pend) { if (lt >= rt) return; delete SYNC.ob.b[r.id]; syncSave(); }
+  else if (loc && !r.deleted && lt >= rt) return;
+  if (r.deleted) { if (loc) { S.deleted.delete(r.id); await col.applyRemote(r.id, null); } }
+  else if (r.data && typeof r.data === 'object') { S.deleted.delete(r.id); await col.applyRemote(r.id, r.data); }
+}
+async function syncPush() {
+  const uid = SYNC.user.id, ids = Object.keys(SYNC.ob.b);
+  for (let i = 0; i < ids.length; i += 50) {
+    const part = ids.slice(i, i + 50), marks = part.map(id => SYNC.ob.b[id]);
+    const rows = part.map((id, k) => { const d = col.raw(id); return d ? {user_id:uid, id, data:d, deleted:false, updated_at:d.updatedAt || marks[k]} : {user_id:uid, id, data:{}, deleted:true, updated_at:marks[k]}; });
+    const {error} = await SYNC.sb.from('books').upsert(rows, {onConflict:'user_id,id'});
+    if (error) throw error;
+    part.forEach((id, k) => { if (SYNC.ob.b[id] === marks[k]) delete SYNC.ob.b[id]; });
+    syncSave();
+  }
+}
+async function syncPhotos() {
+  const uid = SYNC.user.id, bucket = SYNC.sb.storage.from('photos');
+  for (const id of Object.keys(SYNC.ob.pu)) {
+    const ph = await idbGet('photos', id);
+    if (ph?.buf) { const {error} = await bucket.upload(`${uid}/${id}`, new Blob([ph.buf], {type:ph.type}), {upsert:true, contentType:ph.type}); if (error) throw error; }
+    delete SYNC.ob.pu[id]; syncSave();
+  }
+  const del = Object.keys(SYNC.ob.pd);
+  if (del.length) { const {error} = await bucket.remove(del.map(id => `${uid}/${id}`)); if (error) throw error; for (const id of del) delete SYNC.ob.pd[id]; syncSave(); }
+}
+async function syncFetchPhotos() {
+  const uid = SYNC.user.id, want = new Set();
+  for (const b of S.books.values()) { if (b.cover) want.add(b.cover); for (const m of b.memos) if (m.photo) want.add(m.photo); }
+  let got = 0;
+  for (const id of want) {
+    if (assetCache[id] || !/^p[a-z0-9]+$/.test(id) || (SYNC.miss[id] || 0) > 3) continue;
+    const {data, error} = await SYNC.sb.storage.from('photos').download(`${uid}/${id}`);
+    if (error || !data) { SYNC.miss[id] = (SYNC.miss[id] || 0) + 1; continue; }
+    const buf = await data.arrayBuffer(), type = data.type || 'image/jpeg';
+    await idb('photos', st => st.put({type, buf}, id));
+    assetCache[id] = URL.createObjectURL(new Blob([buf], {type})); got++;
+  }
+  if (got) render();
+}
+function syncLabel() {
+  const t = SYNC.at ? new Date(SYNC.at) : null, hm = t ? `${t.getHours()}:${pad(t.getMinutes())}` : '';
+  return {ok:`同期済み(${hm})`, syncing:'同期しています…', idle:'同期の準備中…', offline:'オフラインです。つながったら同期します', error:`同期できませんでした:${SYNC.err}`, signedout:'ログインしていません'}[SYNC.state] || '';
+}
+function paintSync(full) {
+  const box = document.getElementById('syncBox');
+  if (!box) return;
+  if (full) { box.outerHTML = syncBoxHTML(); return; }
+  const st = document.getElementById('syncState'); if (st) st.textContent = syncLabel();
+}
+function syncBoxHTML() {
+  if (S.mode !== 'local' || !SYNC.cfg) return '<div id="syncBox"></div>';
+  if (!SYNC.user) return `<div id="syncBox"><h3 class="l" style="font-size:16px;margin-top:28px">PCとスマホの同期</h3>
+    <p>同じメールアドレスでログインすると、PCとスマホのノートが自動で同期されます。</p>
+    <label class="l" for="sy-email">メールアドレス</label><input class="f" id="sy-email" type="email" autocomplete="email" inputmode="email">
+    <label class="l" for="sy-pass">パスワード <small>8文字以上</small></label><input class="f" id="sy-pass" type="password" autocomplete="current-password">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="btn" data-act="syIn">ログイン</button><button class="btn sub" data-act="syUp">はじめて使う</button></div>
+    <p class="hint" id="syMsg" role="status"></p></div>`;
+  return `<div id="syncBox"><h3 class="l" style="font-size:16px;margin-top:28px">PCとスマホの同期</h3>
+    <p>${esc(SYNC.user.email || '')} でログイン中</p><p class="hint" id="syncState" role="status">${esc(syncLabel())}</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="btn" data-act="syNow">今すぐ同期</button><button class="btn sub" data-act="syOut">ログアウト</button></div></div>`;
+}
+async function syAuth(up) {
+  const email = trim($('#sy-email')?.value), pass = $('#sy-pass')?.value || '', msg = $('#syMsg');
+  const say = t => { if (msg) msg.textContent = t; };
+  if (!/^[^@\s]+@[^@\s]+$/.test(email)) { say('メールアドレスを入れてください'); return; }
+  if (pass.length < 8) { say('パスワードは8文字以上にしてください'); return; }
+  say(up ? '登録しています…' : 'ログインしています…');
+  try {
+    const r = up ? await SYNC.sb.auth.signUp({email, password:pass, options:{emailRedirectTo:location.origin + location.pathname}})
+      : await SYNC.sb.auth.signInWithPassword({email, password:pass});
+    if (r.error) {
+      const m = String(r.error.message || '');
+      say(/invalid login/i.test(m) ? 'メールアドレスかパスワードが違います' : /not confirmed/i.test(m) ? '確認メールのリンクを開いてから、もう一度ログインしてください' : /already registered|already exists/i.test(m) ? 'このメールアドレスは登録済みです。「ログイン」を押してください' : /signups? not allowed|disabled/i.test(m) ? '新しい登録は止められています。登録済みのアドレスでログインしてください' : syncMsg(r.error));
+      return;
+    }
+    if (up && !r.data?.session) { say('確認メールを送りました。メールのリンクを開いたあと、ここで「ログイン」を押してください。'); return; }
+    await syncUser(r.data?.session?.user || r.data?.user || null);
+  } catch (e) { say(syncMsg(e)); }
 }
 async function connect() {
   S.timer = setTimeout(() => { if (!S.ready) { S.slow = true; render(); } }, 10000);
@@ -641,6 +820,7 @@ function render() {
   let ban = '';
   if (S.mode === 'mem') ban = S.memWhy === 'runtime' ? 'このブラウザでは保存できません(プライベートブラウズなど)。ここで入力した内容は、閉じると消えます。' : '保存機能につながっていません。claude.aiにログインした状態で開き直してください。入力した内容は、閉じると消えます。';
   else if (S.err) ban = 'データに接続できなくなりました。ページを開き直してください。';
+  else if (S.mode === 'local' && SYNC.state === 'error') ban = `同期できませんでした(${esc(SYNC.err)})。ノートはこの端末に保存されています。`;
   $('#ban').innerHTML = ban ? `<p class="ban">${ban}</p>` : '';
 }
 
@@ -790,12 +970,13 @@ const SHEETS = {
       <p>すべてのノートをMarkdown形式で書き出せます。ObsidianやNotionなど、ほかのアプリにも移せます。</p>
       <div style="display:grid;gap:8px;margin-top:14px">${downloads ? `<button class="btn" data-act="exportFile">${I('dl')}ファイルで保存</button>` : ''}<button class="btn sub" data-act="exportCopy">${I('copy')}Markdownをコピー</button></div>
       <div id="expBox"></div>
+      ${syncBoxHTML()}
       <h3 class="l" style="font-size:16px;margin-top:28px">バックアップ</h3>
       <p>写真も含めたすべてのノートを、1つのファイルに保存します。claude.ai版とアプリ版の間でデータを移すときにも使います。</p>
       <div style="display:grid;gap:8px;margin-top:14px">${downloads ? `<button class="btn" data-act="exportBackup">${I('dl')}バックアップを保存</button>` : ''}<label class="btn sub">${I('plus')}バックアップを読み込む<input class="vh" type="file" id="importFile" accept="application/json,.json"></label></div>
       <div id="impBox"></div>
       <p class="hint" style="margin-top:20px">${S.mode === 'db' ? 'ノートはあなたのclaude.aiアカウントに保存されます。このページを誰かと共有しても、ノートの中身はあなたにしか見えません。'
-        : S.mode === 'local' ? 'ノートはこの端末のブラウザの中だけに保存されます。ホーム画面に追加して使ってください。機種変更やブラウザのデータ消去では消えるので、ときどきバックアップを保存しておくと安心です。'
+        : S.mode === 'local' ? (SYNC.user ? 'ノートはこの端末と、あなたのSupabaseに保存されます。オフラインでも使え、つながったときに同期します。' : 'ノートはこの端末のブラウザの中だけに保存されます。ホーム画面に追加して使ってください。機種変更やブラウザのデータ消去では消えるので、ときどきバックアップを保存しておくと安心です。')
         : 'いまは保存機能につながっていません。'}</p>`};
   },
   photo(s) { return {title:'写真', body:`<img class="big" style="margin-top:12px" src="${esc(assetUrl(s.src))}" alt="ページの写真">`}; }
@@ -975,6 +1156,14 @@ const ACT = {
       console.warn(e);
       toast(e?.code === 'rate_limited' ? '少し待ってからもう一度どうぞ' : 'ここではファイルを保存できません。コピーをお使いください');
     }
+  },
+  syIn() { syAuth(false); },
+  syUp() { syAuth(true); },
+  syNow() { syncNow(); },
+  async syOut() {
+    if (!await ask('ログアウトします。この端末のノートは残り、同期だけが止まります。', 'ログアウト')) return;
+    try { await SYNC.sb.auth.signOut(); } catch (e) { console.warn(e); }
+    await syncUser(null);
   },
   async exportBackup(d, el) {
     el.disabled = true; const box = $('#impBox'); if (box) box.innerHTML = '<p class="hint">バックアップを作っています…</p>';

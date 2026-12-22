@@ -13,3 +13,14 @@ iPhoneのSafariで開き、共有メニューの「ホーム画面に追加」�
 機種変更やブラウザのデータ消去で消えるので、ときどき「データと書き出し」からバックアップを保存してください。
 
 ファイル:`index.html`(アプリ本体)、`manifest.webmanifest`、`sw.js`(オフライン対応)、`icons/`
+
+## PCとスマホの同期(任意)
+
+自分のSupabase(無料プラン)を使って、PCとスマホのノートを同期できます。
+
+1. Supabaseでプロジェクトを作り、「SQL Editor」で `supabase-setup.sql` を実行する
+2. `config.js` に Project URL と Publishable key(`sb_publishable_` で始まる公開用のキー)を書く。秘密のキー(`sb_secret_`、`service_role`)は書かない
+3. アプリの「データと書き出し」→「PCとスマホの同期」で、同じメールアドレスでログインする
+
+ノートはまず端末に保存され、通信できるときに同期します。同じ本を両方で直したときは、あとで直した方が残ります。
+Supabaseの無料プランは、7日ほど使わないとプロジェクトが一時停止されます。その場合はSupabaseの画面で「Resume project」を押すと戻ります。
